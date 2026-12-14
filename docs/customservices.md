@@ -229,7 +229,7 @@ Displays power data from [EVCC](https://evcc.io/): solar, home and grid power (n
   kilowattConversionThreshold: 500 # Optional (default: 500), minimum wattage at which power is displayed in kW instead of W.
 ```
 
-The card shows as many values as fit, in that order, so use `hide` to pick the ones you want. EVCC accepts requests from any origin, but not with credentials or custom headers: leave `useCredentials` off for this card (set it to `false` if `proxy.useCredentials` is on), and don't set `headers` on it or in `proxy`.
+Since 0.320.0, EVCC's API sends no CORS headers, so Homer can only read it from the same origin, or through a reverse proxy that adds an `Access-Control-Allow-Origin` header. If EVCC is on another origin, also leave `useCredentials` off for this card (set it to `false` if `proxy.useCredentials` is on), and don't set `headers` on it or in `proxy`.
 
 ## FreshRSS
 
