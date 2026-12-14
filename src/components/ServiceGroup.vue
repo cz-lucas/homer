@@ -57,11 +57,11 @@ export default {
       default: false,
     },
     proxy: {
-      type: String,
+      type: Object,
       default: null,
     },
     columns: {
-      type: String,
+      type: [String, Number],
       required: true,
     },
     groupIndex: {

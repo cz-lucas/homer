@@ -18,6 +18,14 @@
     background-color: var(--background);
   }
 
+  :root:has(#app.dark) {
+    color-scheme: dark;
+  }
+
+  :root:has(#app.light) {
+    color-scheme: light;
+  }
+
   body {
     font-family: "Noto Sans", sans-serif;
     font-optical-sizing: auto;
@@ -135,6 +143,7 @@
         .logo {
           float: left;
           i {
+            box-sizing: content-box;
             vertical-align: top;
             padding: 8px 15px;
             margin-inline-start: -15px;
@@ -171,6 +180,75 @@
       }
       .navbar-end {
         text-align: right;
+      }
+      @media screen and (max-width: 1023px) {
+        .navbar > .container {
+          display: flex;
+          flex-wrap: wrap;
+        }
+        .navbar-menu {
+          display: contents;
+        }
+        .navbar-brand {
+          order: 1;
+        }
+        .navbar-start {
+          order: 2;
+          flex-basis: 100%;
+          padding-block: 0.5rem;
+          box-shadow: 0 0.5em 1em
+            hsla(
+              var(--bulma-scheme-h),
+              var(--bulma-scheme-s),
+              var(--bulma-scheme-invert-l),
+              0.1
+            );
+        }
+        .navbar-menu:not(.is-active) .navbar-start {
+          display: none;
+        }
+        .navbar-end {
+          display: flex;
+          flex: 1 1 0;
+          min-width: 0;
+          min-height: var(--bulma-navbar-height);
+          justify-content: flex-end;
+        }
+        .navbar-end,
+        .navbar-brand {
+          > a.navbar-item {
+            display: flex;
+            align-items: center;
+          }
+        }
+        .navbar-brand > a.navbar-item {
+          padding-inline: 0.5rem;
+        }
+        .navbar-brand ~ .navbar-menu .search-bar {
+          padding-inline-end: 0.25rem;
+        }
+        .search-bar {
+          flex-shrink: 1;
+          min-width: 0;
+
+          input {
+            max-width: 100%;
+            font-size: 1rem;
+          }
+        }
+      }
+      @media screen and (min-width: 1024px) {
+        .navbar-menu {
+          flex-shrink: 1;
+          min-width: 0;
+        }
+        .navbar-start {
+          overflow: hidden;
+
+          .navbar-item {
+            outline-offset: -2px;
+          }
+        }
       }
     }
 
@@ -213,6 +291,15 @@
 
         .message-body {
           border: none;
+        }
+      }
+
+      .is-contained {
+        contain: paint;
+        overflow-clip-margin: 20px;
+
+        .message-body {
+          overflow-x: auto;
         }
       }
 
@@ -544,6 +631,7 @@
         margin-top: 2px;
         padding: 2px 12px 2px 30px;
         transition: all 100ms linear;
+        transition-property: width, color, background-color;
         color: #ffffff;
         height: 30px;
         width: 100px;

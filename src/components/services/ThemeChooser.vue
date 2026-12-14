@@ -31,7 +31,8 @@ export default {
     currentTheme = Array.from(app.classList).filter((word) =>
       word.startsWith("theme-"),
     )[0];
-    this.theme = currentTheme;
+    this.theme =
+      currentTheme === "theme-default" ? "theme-classic" : currentTheme;
   },
   methods: {
     switchTheme: function () {
@@ -51,6 +52,7 @@ export default {
 }
 
 select {
+  color: var(--text);
   background-color: var(--card-background);
 }
 </style>

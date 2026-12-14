@@ -41,11 +41,11 @@ export default {
       if (!this.auth) {
         await this.load(
           this.fetch(
-            `/api/greader.php/accounts/ClientLogin?Email=${this.item.username}&Passwd=${this.item.password}`,
-            { method: "GET", cache: "no-cache" },
+            `/api/greader.php/accounts/ClientLogin?Email=${encodeURIComponent(this.item.username)}&Passwd=${encodeURIComponent(this.item.password)}`,
+            { method: "GET" },
             false,
           ).then((body) => {
-            const match = body.match(/Auth=(([([a-z0-9]+)\/([([a-z0-9]+))/i);
+            const match = body.match(/^Auth=(\S+)/m);
             if (!match) {
               throw new Error("FreshRSS login returned no auth token");
             }

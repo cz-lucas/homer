@@ -8,12 +8,13 @@ Each service integration has different requirements and may need additional conf
 > Your `config.yml` file is exposed at `/assets/config.yml` via HTTP. Any sensitive information (like API keys)
 > in this file is visible to anyone who can access your Homer instance. Only include API keys if your Homer
 > instance is protected by authentication or access controls **or use a proxy like [`CORSair`](https://github.com/bastienwirtz/corsair)
->  to inject your credentials safely**, using environment variable on the server side.
+> to inject your credentials safely**, using environment variable on the server side.
 
 Available services are located in `src/components/`:
 
 - [Common options](#common-options)
 - [AdGuard Home](#adguard-home)
+- [Authelia](#authelia)
 - [Beszel](#beszel)
 - [CopyToClipboard](#copy-to-clipboard)
 - [Docuseal](#docuseal)
@@ -39,6 +40,7 @@ Available services are located in `src/components/`:
 - [Memos](#memos)
 - [Miniflux](#miniflux)
 - [Mylar](#mylar)
+- [Navidrome](#navidrome)
 - [NetAlertx](#netalertx)
 - [Nextcloud](#nextcloud)
 - [OctoPrint / Moonraker](#octoprintmoonraker)
@@ -85,7 +87,7 @@ Available services are located in `src/components/`:
 - name: "My Service"
   type: "<type>"
   logo: "assets/tools/sample.png" # Optional
-  url: https://my-service.url # Optional: Card link and API base url unless 'endpoint' is provided (see below) 
+  url: https://my-service.url # Optional: Card link and API base url unless 'endpoint' is provided (see below)
   endpoint: https://my-service-api.url # Optional: alternative base URL used to fetch service data when necessary.
   useCredentials: false # Optional: Override global proxy.useCredentials configuration.
   headers: # Optional: Per-item headers, layered over (and overriding) proxy.headers. A card setting the same header wins over both.
@@ -103,7 +105,7 @@ Badges are removed with the `hide` option, using the keys listed in each service
 
 > [!TIP]
 > **Auto refresh of the card data**: cards refresh on the `updateIntervalMs` interval, set globally or per service; `false` or `0` turns it off.
-> Docuseal, Gitea, Matrix, OliveTin, Traefik, TrueNAS Scale, Vaultwarden and Wallabag only read a version, so they are fetched once and never polled.
+> Docuseal, Gitea, Matrix, OliveTin, TrueNAS Scale, Vaultwarden and Wallabag only read a version, so they are fetched once and never polled.
 
 ## AdGuard Home
 
@@ -118,10 +120,25 @@ Displays AdGuard Home protection status and blocked query statistics.
 
 > **Note**: If AdGuard Home’s web user is password-protected, you must pass Authorization HTTP header along with all requests. It can be done using a proxy or adding the following to the item configuration:
 >
-> ```yaml  
-> headers:  
+> ```yaml
+> headers:
 >   Authorization: "Basic <base64-encoded for username:password>"
 > ```
+
+## Authelia
+
+Displays who is signed in to [Authelia](https://www.authelia.com/): the account's display name and `signed in`, `signed out` without a valid session, or `offline` when Authelia can't be reached.
+
+```yaml
+- name: "Authelia"
+  type: "Authelia"
+  logo: "assets/tools/sample.png"
+  url: https://auth.my-service.url/settings # Optional: the page the card links to
+  endpoint: https://auth.my-service.url # Your Authelia URL, which the card queries
+  useCredentials: true # Required on a subdomain, see below
+```
+
+The card checks the Authelia session of the browser viewing Homer, so Authelia has to be under the same domain as Homer: on a subpath (`endpoint: /authelia`), or on a subdomain such as `auth.` next to `homer.`. On a subdomain, set `useCredentials: true`, otherwise the session cookie isn't sent and the card always shows `signed out`. Authelia doesn't send CORS headers itself, so the reverse proxy in front of it has to add `Access-Control-Allow-Origin` with Homer's exact origin (not `*`) and `Access-Control-Allow-Credentials: true`, on error responses as well.
 
 ## Beszel
 
@@ -193,7 +210,7 @@ The `libraryType` configuration let you choose which stats to show.
   logo: "assets/tools/sample.png"
   url: https://my-service.url
   apikey: "<---insert-api-key-here--->"
-  libraryType: "music" # Choose which stats to show. Can be one of: music, series or movies.
+  libraryType: "music" # Choose which stats to show. Can be one of: music, series or movies, or a list such as ["movies", "series"].
   # legacyAuth: false # (Optional) Force the authorization scheme. Auto-detected from the server version by default.
 ```
 
@@ -219,7 +236,7 @@ The card shows as many values as fit, in that order, so use `hide` to pick the o
 Displays unread article count and total subscriptions from your FreshRSS server.
 
 ```yaml
-- name: "FreshRSS"  
+- name: "FreshRSS"
   type: "FreshRSS"
   url: https://my-service.url
   username: "<---your-username--->"
@@ -298,7 +315,7 @@ Displays the number of outstanding messages and system health status.
 - name: "Gotify"
   type: "Gotify"
   url: https://my-service.url
-  apikey: "<---insert-client-token-here--->"
+  apikey: "<---insert-client-token-here--->" # Optional: without it, only the health status is shown.
 ```
 
 **API Token**: Use a **client token** (not an app token).
@@ -332,10 +349,12 @@ Displays Home Assistant instance status, version, location, and entity count.
 ```
 
 **API Token**: Create a long-lived access token in Home Assistant:
+
 1. Go to **Profile > Security > Long-lived access tokens**
 2. Click **Create Token**
 
 **CORS Configuration**: Edit Home Assistant `configuration.yml` and add Homer's IP:
+
 ```yaml
 http:
   cors_allowed_origins:
@@ -402,7 +421,7 @@ Two lines are needed in the `config.yml`:
 
 The url must be the root url of Lidarr, Prowlarr, Readarr, Radarr or Sonarr application.
 
-**API Key**:  The Lidarr, Prowlarr, Readarr, Radarr or Sonarr API key can be found in `Settings` > `General`. It is needed to access the API.
+**API Key**: The Lidarr, Prowlarr, Readarr, Radarr or Sonarr API key can be found in `Settings` > `General`. It is needed to access the API.
 
 > [!IMPORTANT]  
 > **Radarr API V3 support**: If you are using an older version of Radarr or Sonarr which don't support the new V3 api endpoints, add the following line to your service config `"legacyApi: true"`
@@ -530,6 +549,21 @@ Displays the number of unread articles from your Miniflux RSS reader.
 
 **API Key**: Generate an API key in Miniflux web interface under **Settings > API Keys > Create a new API key**
 
+## Navidrome
+
+Displays the number of tracks on a [Navidrome](https://www.navidrome.org/) server and when it last scanned them, with a `scanning` status while a scan runs.
+
+**API key**: requires Navidrome 0.65.0 or later. In Navidrome, open **Players & API keys**, create a player for Homer, click **Generate API key** and copy the key before saving.
+
+```yaml
+- name: "Navidrome"
+  type: "Navidrome"
+  logo: "assets/tools/sample.png"
+  url: https://my-navidrome.url
+  apikey: "<---your-api-key--->"
+  hide: [] # Optional: hides "tracks".
+```
+
 ## NetAlertx
 
 Displays network monitoring stats (connected devices, alerts, network activity) from your NetAlertx server.
@@ -620,7 +654,7 @@ The following configuration is available for the OpenWeatherMap service:
   locationId: "2759794" # Optional: Specify OpenWeatherMap city ID for better accuracy
   units: "metric" # units to display temperature. Can be one of: metric, imperial, kelvin. Defaults to kelvin.
   background: "square" # choose which type of background you want behind the image. Can be one of: square, circle, none. Defaults to none.
-  
+
 ```
 
 **Remarks:**
@@ -689,7 +723,7 @@ Displays info about your local PiHole instance right on your Homer dashboard.
 ## Ping
 
 Checks if the target link is available and displays the round trip time (RTT) of the request.
-By default the HEAD method is used but it can be configured to use GET using the optional `method` property.
+By default the HEAD method is used but it can be configured to use GET or OPTIONS using the optional `method` property.
 Optionally, use `successCodes` to define which HTTP response status codes should be considered as available status.
 
 ```yaml
@@ -751,7 +785,7 @@ Displays container counts (running/dead/misc), version, and online status from y
 
 ## Proxmox
 
-Displays status information of a Proxmox node (VMs running and disk, memory and cpu used). 
+Displays status information of a Proxmox node (VMs running and disk, memory and cpu used).
 
 ```yaml
 - name: "Proxmox - Node"
@@ -774,7 +808,7 @@ Displays status information of a Proxmox node (VMs running and disk, memory and 
 The API Token (or the user assigned to that token if not separated permissions is checked) are this:
 
 | Path                | Permission | Comments                                                          |
-|---------------------|------------|-------------------------------------------------------------------|
+| ------------------- | ---------- | ----------------------------------------------------------------- |
 | /nodes/\<your-node> | Sys.Audit  |                                                                   |
 | /vms/\<id-vm>       | VM.Audit   | You need to have this permission on any VM you want to be counted |
 
@@ -792,9 +826,12 @@ for setting up qBittorrent.
 - name: "qBittorrent"
   type: "qBittorrent"
   logo: "assets/tools/sample.png"
-  url: https://my-service.url # Your rTorrent web UI, f.e. ruTorrent or Flood.
+  url: https://my-service.url # Your qBittorrent web UI
+  apikey: "<---insert-api-key-here--->" # Optional: qBittorrent 5.2 or later, see below.
   hide: [] # Optional: badges to hide: "torrents", "serverError".
 ```
+
+**API key**: without one, qBittorrent has to let Homer's requests through without a login, for example with "Bypass authentication for clients in whitelisted IP subnets". From qBittorrent 5.2, you can create a key in Options → Web UI → API Key instead.
 
 ## rTorrent
 
@@ -817,7 +854,7 @@ for setting up rTorrent.
 
 ## SABnzbd
 
-Displays the number of currently active downloads on your SABnzbd instance. 
+Displays the number of currently active downloads on your SABnzbd instance.
 
 ```yaml
 - name: "SABnzbd"
@@ -913,21 +950,35 @@ Displays the number of currently queued items for transcoding on your Tdarr inst
 
 ## Traefik
 
-Displays Traefik.
+Displays the Traefik version and online status, with badges counting routers, services, middlewares and certificates, plus any warnings and errors. Routers, services and middlewares are summed across `http`, `tcp` and `udp`; warnings and errors across those and the certificates. Certificates are only reported by Traefik 3.7 and later.
+
+> [!IMPORTANT]
+> **Potentially breaking change**: on version `26.11.3` and earlier, this card only displayed the Traefik version.
+> It now also shows badges for routers, services, middlewares, certificates, warnings and errors.
+>
+> To keep the old version-only card, hide every badge, which also skips the `/api/overview` request:
+>
+> ```yaml
+> - name: "Traefik"
+>   type: "Traefik"
+>   url: "http://traefik.example.com"
+>   hide: ["routers", "services", "middlewares", "certificates", "warnings", "errors"]
+> ```
 
 ```yaml
 - name: "Traefik"
   type: "Traefik"
   logo: "assets/tools/sample.png"
   url: "http://traefik.example.com"
-  # basic_auth: "admin:password"  # (Optional) Send Authorization header. 
+  # basic_auth: "admin:password"  # (Optional) Send Authorization header.
+  hide: [] # Optional: badges to hide: "routers", "services", "middlewares", "certificates", "warnings", "errors".
 ```
 
 **Authentication**: If BasicAuth is set, credentials will be encoded in Base64 and sent as an Authorization header (`Basic <encoded_value>`). The value must be formatted as "admin:password".
 
 ## Transmission
 
-Displays the global upload and download rates, as well as the number of active torrents from your Transmission daemon. 
+Displays the global upload and download rates, as well as the number of active torrents from your Transmission daemon.
 The service communicates with the Transmission RPC interface which needs to be accessible from the browser.
 
 ```yaml
@@ -1031,4 +1082,3 @@ Display info about the number of container running and the number for which an u
   subtitle: "Docker image update notifier"
   hide: [] # Optional: badges to hide: "running", "update", "serverError".
 ```
-

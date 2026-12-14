@@ -110,16 +110,16 @@ services:
 **Environment variables:**
 
 - **`INIT_ASSETS`** (default: `1`)
-Install example configuration file & assets (favicons, ...) to help you get started.
+  Install example configuration file & assets (favicons, ...) to help you get started.
 
 - **`SUBFOLDER`** (default: `null`)
-If you would like to host Homer in a subfolder, (ex: *<http://my-domain/homer>*), set this to the subfolder path (ex `/homer`).
+  If you would like to host Homer in a subfolder, (ex: _<http://my-domain/homer>_), set this to the subfolder path (ex `/homer`).
 
 - **`PORT`** (default: `8080`)
-If you would like to change internal port of Homer from default `8080` to your port choice.
+  If you would like to change internal port of Homer from default `8080` to your port choice.
 
 - **`IPV6_DISABLE`** (default: 0)
-Set to `1` to disable listening on IPv6.
+  Set to `1` to disable listening on IPv6.
 
 ### Using the release tarball (prebuilt, ready to use)
 
@@ -130,7 +130,7 @@ wget https://github.com/homer-dashboard/homer/releases/latest/download/homer.zip
 unzip homer.zip -d homer
 cd homer
 cp assets/config.yml.dist assets/config.yml
-pnpx http-server # or python -m http.server 8010 or any web server.
+python3 -m http.server 8010 # or any web server
 ```
 
 ### Build manually
@@ -140,4 +140,4 @@ pnpm install
 pnpm build
 ```
 
-Then your dashboard is ready to use in the `/dist` directory.
+Then your dashboard is ready to use in the `/dist` directory: put it behind a web server, or check it locally with `pnpm preview`.

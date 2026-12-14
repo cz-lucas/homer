@@ -4,6 +4,7 @@
 
 <script>
 import service from "@/mixins/service.js";
+import { displayPercent } from "@/utils/format.js";
 
 const PAGE_STATE = {
   good: "online",
@@ -33,12 +34,9 @@ export default {
       if (this.serverError) {
         return this.reachabilityStatus();
       }
-      return (
-        this.state && {
-          state: PAGE_STATE[this.state],
-          label: `${this.uptime}%`,
-        }
-      );
+      return this.state
+        ? { state: PAGE_STATE[this.state], label: displayPercent(this.uptime) }
+        : null;
     },
     lastHeartBeatList: function () {
       let result = {};
@@ -73,7 +71,7 @@ export default {
       return result;
     },
     statusMessage: function () {
-      if (!this.incident) {
+      if (this.serverError || !this.incident) {
         return "";
       }
       if (this.incident.incident) {
@@ -98,11 +96,11 @@ export default {
     },
     uptime: function () {
       if (!this.heartbeat) {
-        return 0;
+        return null;
       }
       const data = Object.values(this.heartbeat.uptimeList);
       const percent = data.reduce((a, b) => a + b, 0) / data.length || 0;
-      return (percent * 100).toFixed(1);
+      return percent * 100;
     },
   },
   methods: {
