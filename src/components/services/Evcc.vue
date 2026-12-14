@@ -2,7 +2,11 @@
   <Generic :item="item" :badges="badges">
     <template v-if="metrics.length" #subtitle>
       <div class="evcc-metrics">
-        <span v-for="(metric, index) in metrics" :key="metric.key" :title="metric.label">
+        <span
+          v-for="(metric, index) in metrics"
+          :key="metric.key"
+          :title="metric.label"
+        >
           <span v-if="index" class="mx-1"> | </span>
           <i :class="metric.icon"></i> {{ metric.value }}
         </span>
@@ -111,7 +115,11 @@ export default {
       // Remove all leading whitespaces from the unit
       unit = unit.trimStart();
 
-      const kilowattConversionThreshold = Number.isInteger(this.item.kilowattConversionThreshold) ? this.item.kilowattConversionThreshold : 500;
+      const kilowattConversionThreshold = Number.isInteger(
+        this.item.kilowattConversionThreshold,
+      )
+        ? this.item.kilowattConversionThreshold
+        : 500;
 
       if (unit === "W" && Math.abs(value) >= kilowattConversionThreshold) {
         // Convert value to kW
@@ -125,7 +133,7 @@ export default {
         value = Math.round(value);
       }
       return value + " " + unit;
-    }
+    },
   },
 };
 </script>
@@ -138,7 +146,7 @@ export default {
   overflow: visible;
 }
 
-.evcc-metrics>span {
+.evcc-metrics > span {
   white-space: nowrap;
 }
 </style>

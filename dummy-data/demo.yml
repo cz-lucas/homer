@@ -258,6 +258,10 @@ services:
         endpoint: "/dummy-data/openhab"
         things: true
         items: true
+      - name: "EVCC"
+        type: "Evcc"
+        icon: "fas fa-solar-panel"
+        endpoint: "/dummy-data/evcc"
       - name: "HyperHDR"
         type: "HyperHDR"
         icon: "fas fa-palette"
