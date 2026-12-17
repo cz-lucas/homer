@@ -218,7 +218,7 @@ Jellyfin 12 disables legacy authorization on upgrade, which stops the `X-Emby-To
 
 ## EVCC
 
-Displays power data from [EVCC](https://evcc.io/): solar, home and grid power (negative while exporting), the home battery's charge and power (negative while charging), and the grid's CO₂ intensity when EVCC has CO₂ data.
+Displays power data from [EVCC](https://evcc.io/). The subtitle shows solar (PV), home, battery (negative while charging) and grid power (negative while exporting); badges show battery state of charge and the grid's CO₂ intensity when EVCC has CO₂ data.
 
 ```yaml
 - name: "EVCC"

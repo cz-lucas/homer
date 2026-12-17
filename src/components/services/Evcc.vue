@@ -1,14 +1,32 @@
 <template>
-  <Generic :item="item" :badges="badges">
-    <template v-if="metrics.length" #subtitle>
+  <Generic class="evcc-card" :item="item" :badges="badges">
+    <template
+      v-if="metrics.pv || metrics.home || metrics.battery || metrics.grid"
+      #subtitle
+    >
       <div class="evcc-metrics">
+        <span v-if="metrics.pv" :title="metrics.pv.label">
+          <i :class="metrics.pv.icon"></i> {{ metrics.pv.value }}
+        </span>
         <span
-          v-for="(metric, index) in metrics"
-          :key="metric.key"
-          :title="metric.label"
+          v-if="metrics.pv && (metrics.home || metrics.battery || metrics.grid)"
+          class="mx-1"
+          >|</span
         >
-          <span v-if="index" class="mx-1"> | </span>
-          <i :class="metric.icon"></i> {{ metric.value }}
+        <span v-if="metrics.home" :title="metrics.home.label">
+          <i :class="metrics.home.icon"></i> {{ metrics.home.value }}
+        </span>
+        <span
+          v-if="metrics.home && (metrics.battery || metrics.grid)"
+          class="mx-1"
+          >|</span
+        >
+        <span v-if="metrics.battery" :title="metrics.battery.label">
+          <i :class="metrics.battery.icon"></i> {{ metrics.battery.value }}
+        </span>
+        <span v-if="metrics.battery && metrics.grid" class="mx-1">|</span>
+        <span v-if="metrics.grid" :title="metrics.grid.label">
+          <i :class="metrics.grid.icon"></i> {{ metrics.grid.value }}
         </span>
       </div>
     </template>
@@ -78,23 +96,41 @@ export default {
   computed: {
     metrics() {
       if (this.serverError || !this.state) {
-        return [];
+        return {};
       }
-      return METRICS.flatMap(({ key, label, icon, unit }) => {
-        const value = this.state[key];
-        if (!this.isValueShown(key) || typeof value !== "number") {
-          return [];
-        }
-        return {
-          key,
-          label,
-          icon: typeof icon === "function" ? icon(value) : icon,
-          value: `${this.createValueString(value, unit)}`,
-        };
-      });
+      return Object.fromEntries(
+        METRICS.flatMap(({ key, label, icon, unit }) => {
+          const value = this.state[key];
+          if (!this.isValueShown(key) || typeof value !== "number") {
+            return [];
+          }
+          return [
+            [
+              key,
+              {
+                key,
+                label,
+                icon: typeof icon === "function" ? icon(value) : icon,
+                value: `${this.createValueString(value, unit)}`,
+              },
+            ],
+          ];
+        }),
+      );
     },
     badges() {
-      return [this.connectionBadge()];
+      return [
+        ...Object.values(this.metrics)
+          .filter(({ key }) => key === "soc" || key === "co2")
+          .map(({ key, label, value }) => ({
+            key,
+            label,
+            value,
+            ...(key === "co2" ? { cap: false } : {}),
+            ...(key === "soc" ? { showZero: true } : {}),
+          })),
+        this.connectionBadge(),
+      ];
     },
   },
   methods: {
@@ -139,14 +175,17 @@ export default {
 </script>
 
 <style scoped>
-.evcc-metrics {
-  display: flex;
-  flex-wrap: wrap;
-  white-space: normal;
-  overflow: visible;
+/* card-contract: off style -- power metrics need the full subtitle width beneath the badges */
+.evcc-card :deep(.card-content) {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 1fr;
+  grid-template-areas: "body";
 }
 
-.evcc-metrics > span {
-  white-space: nowrap;
+.evcc-card :deep(.card-badges) {
+  position: absolute;
+  inset-block-start: var(--card-pad-block);
+  inset-inline-end: var(--card-pad);
+  margin-inline-end: 0;
 }
 </style>
