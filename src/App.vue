@@ -16,7 +16,7 @@
         <div v-cloak class="container">
           <div class="logo">
             <a v-if="config.logo" href="#">
-              <img :src="config.logo" alt="dashboard logo" />
+              <Logo :src="config.logo" alt="dashboard logo" />
             </a>
             <i v-if="config.icon" :class="config.icon"></i>
           </div>
@@ -59,8 +59,9 @@
     <section id="main-section" class="section">
       <div v-cloak class="container">
         <ConnectivityChecker
-          v-if="config.connectivityCheck"
+          v-if="connectivityCheck"
           ref="checker"
+          :update-interval-ms="config.connectivityCheck.updateIntervalMs"
           @network-status-update="onNetworkStatus"
         />
 
@@ -118,6 +119,7 @@ import SearchInput from "./components/SearchInput.vue";
 import SettingToggle from "./components/SettingToggle.vue";
 import DarkMode from "./components/DarkMode.vue";
 import DynamicTheme from "./components/DynamicTheme.vue";
+import Logo from "./components/Logo.vue";
 
 import defaultConfig from "./assets/defaults.yml?raw";
 
@@ -133,10 +135,12 @@ export default {
     SettingToggle,
     DarkMode,
     DynamicTheme,
+    Logo,
   },
   provide() {
     return {
       config: () => this.config,
+      isDark: () => this.isDark,
     };
   },
   data: function () {
@@ -162,6 +166,12 @@ export default {
     },
     showNavbar: function () {
       return this.config.navbar ?? Boolean(this.config.links);
+    },
+    connectivityCheck: function () {
+      return (
+        this.config.connectivityCheck?.enabled ??
+        Boolean(this.config.connectivityCheck)
+      );
     },
   },
   created: async function () {

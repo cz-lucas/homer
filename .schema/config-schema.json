@@ -130,6 +130,21 @@
       },
       "required": ["search"]
     },
+    "ThemeVariant": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "light": {
+          "type": "string",
+          "description": "Value for the light theme"
+        },
+        "dark": {
+          "type": "string",
+          "description": "Value for the dark theme"
+        }
+      }
+    },
     "Link": {
       "type": "object",
       "additionalProperties": false,
@@ -240,7 +255,10 @@
           "description": "Fontawesome icon for the service"
         },
         "logo": {
-          "type": "string",
+          "anyOf": [
+            { "type": "string" },
+            { "$ref": "#/definitions/ThemeVariant" }
+          ],
           "description": "A path to an image can also be provided. Note that icon take precedence if both icon and logo are set."
         },
         "class": {
@@ -265,7 +283,10 @@
           "type": "string"
         },
         "logo": {
-          "type": "string",
+          "anyOf": [
+            { "type": "string" },
+            { "$ref": "#/definitions/ThemeVariant" }
+          ],
           "description": "Path to a logo. Alternatively a fa icon can be provided"
         },
         "icon": {
@@ -304,7 +325,10 @@
           "description": "Optional css class to add on the item, useful with a custom stylesheet. Example 'highlight-purple'"
         },
         "background": {
-          "type": "string",
+          "anyOf": [
+            { "type": "string" },
+            { "$ref": "#/definitions/ThemeVariant" }
+          ],
           "description": "Optional color for the card, to set it directly without a custom stylesheet"
         },
         "quick": {
@@ -367,7 +391,10 @@
           "description": "html tag target attribute like _blank for a new page"
         },
         "color": {
-          "type": "string",
+          "anyOf": [
+            { "type": "string" },
+            { "$ref": "#/definitions/ThemeVariant" }
+          ],
           "description": "Optional background color for the pill"
         }
       },
@@ -411,7 +438,7 @@
       "description": "Title of the document. When not filled, title (and subtitle will be used)"
     },
     "logo": {
-      "type": "string",
+      "anyOf": [{ "type": "string" }, { "$ref": "#/definitions/ThemeVariant" }],
       "description": "Path to logo image"
     },
     "icon": {
@@ -451,7 +478,23 @@
       "format": "integer"
     },
     "connectivityCheck": {
-      "type": "boolean",
+      "anyOf": [
+        { "type": "boolean" },
+        {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "description": "Whether the check runs. Defaults to true."
+            },
+            "updateIntervalMs": {
+              "type": ["integer", "boolean"],
+              "description": "How often to check while online, in milliseconds, minimum 1000. Defaults to 60000. Set to 0 to check only on load, when you come back to the tab and when the network changes."
+            }
+          },
+          "additionalProperties": false
+        }
+      ],
       "description": "# whether you want to display a message when the apps are not accessible anymore (VPN disconnected for example). You should set it to true when using an authentication proxy, it also reloads the page when the check is redirected or answered with a 401 or 403."
     },
     "proxy": {

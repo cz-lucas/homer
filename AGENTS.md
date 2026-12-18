@@ -39,6 +39,7 @@ All service components follow this architecture:
 - Use a custom `fetch` method provided by the service mixin to seamlessly support proxy configuration, custom headers, and credentials.
 - Keep display formatting out of the mixin. `capCount`, `displayCount`, `displayVersion`, `displayPercent`, `displayLatency`, `displayTemperature`, `displayRate`, `displaySize` and `displayDuration` are pure functions in `src/utils/format.js`, importable by anything, including components that are not cards. Anything needing `this` (the item config, the proxy, the lifecycle) belongs on the mixin instead.
 - Never render HTML returned by an API with a bare `v-html`: pass it through `sanitizeHtml()` from `src/utils/sanitizeHtml.js` first.
+- A setting with a value per theme (`{ light, dark }`) goes through `this.themeVariant(value, name)` from the `src/mixins/theme.js` mixin, which follows the theme `App` provides. `<Logo>` and `Generic` use it for logos, card backgrounds and quick link colours.
 - Never call the native `fetch` in a service component unless you have a specific reason not to. See `OpenWeather` (third-party public API) or `Rtorrent` (XML-RPC on a separate host) for use case where the service fetch is not suitable. Such a card declares `card-contract: off fetch -- <reason>` and still wraps its request in `this.load()`.
 - Pass the service's own headers (an API key, an `Authorization` header, ...) as the `init.headers` argument of `this.fetch(path, init, json)`. They layer over the user's `proxy.headers` and item `headers` rather than replacing them, so a card must never build its headers from `proxy` or `item.headers` itself. Names are compared case-insensitively, and the card value wins on conflict.
 
@@ -110,8 +111,10 @@ When creating mock data for service components testing:
 
 - Use `pnpm demo` to see every smart card on dummy data
 - Tests live in `tests/`, at the path of the file they cover (`src/utils/format.js` → `tests/utils/format.test.js`); `tests/setup.js` unmounts mounted components after each test, and `tests/components/services/cards.test.js` loads every card in `dummy-data/demo.yml` on its sample
-- `tests/e2e/demo.test.js` checks what the demo pages show in a real browser; an option added to a demo page gets a check there
-- CI runs ESLint with no warnings allowed, `prettier --check .` and `pnpm test` on every pull request, and audits the workflows with actionlint and zizmor
+- `tests/e2e/` checks the demo pages in a real browser, one file per page (`demo`, `features`, `minimal`) plus `connectivity` and `service-worker`, sharing `helpers.js`; an option added to a demo page gets a check in that page's file
+- CI checks every pull request with ESLint (no warnings allowed), `prettier --check .` and `pnpm test`
+- actionlint and zizmor audit the workflows
+- CodeQL scans the code weekly and on every pull request
 - Configuration changes require restart in development mode
 - New service components should follow the Generic component slot pattern
 - Themes use CSS custom properties for dynamic color switching

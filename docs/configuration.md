@@ -31,6 +31,12 @@ logo: "assets/logo.png"
 # Alternatively a fa icon can be provided:
 # icon: "fas fa-skull-crossbones"
 
+# Optional: Provide different logos for light and dark themes.
+# If only one is set, it's used in both themes.
+# logo:
+#   light: "assets/logo-light.png"
+#   dark: "assets/logo-dark.png"
+
 header: true # Set to false to hide the header
 navbar: true # Set to false to hide the navbar
 # Optional: Different hotkey for search, defaults to "/"
@@ -41,6 +47,10 @@ footer: '<p>Created with <span class="has-text-danger">❤️</span> with <a hre
 columns: "3" # "auto" or number (must be a factor of 12: 1, 2, 3, 4, 6, 12)
 connectivityCheck: true # whether you want to display a message when the apps are not accessible anymore (VPN disconnected for example).
                         # You should set it to true when using an authentication proxy, it also reloads the page when the check is redirected or answered with a 401 or 403.
+# Optional: change how often it checks, see "Connectivity checks" below.
+# connectivityCheck:
+#   enabled: true
+#   updateIntervalMs: 60000 # interval in milliseconds while online, minimum is 1000 (1s). Set to 0 to disable the timed check.
 
 # Optional: Proxy / hosting option
 proxy:
@@ -157,6 +167,10 @@ services:
         logo: "assets/tools/sample.png"
         # Alternatively a fa icon can be provided. Note that icon take precedence if both icon and logo are set.
         # icon: "fab fa-jenkins"
+        # Provide different logos for light and dark themes:
+        # logo:
+        #   light: "assets/tools/sample-light.png"
+        #   dark: "assets/tools/sample-dark.png"
         subtitle: "Bookmark example"
         tag: "app"
         keywords: "self hosted reddit" # optional keyword used for searching purpose
@@ -169,6 +183,7 @@ services:
             icon: "fas fa-book" # optional
             target: "_blank" # optional
             # color: "#e8f0fe" # optional pill background, the text keeps the theme's link color
+            # color: { light: "#e8f0fe", dark: "#2b3a55" } # or one per theme, like logo
       - name: "Another one"
         logo: "assets/tools/sample2.png"
         subtitle: "Another application"
@@ -188,6 +203,7 @@ services:
         target: "_blank" # optional html a tag target attribute
         # class: "green" # optional custom CSS class for card, useful with custom stylesheet
         # background: red # optional color for card to set color directly without custom stylesheet
+        # background: { light: "#f5f5f5", dark: "#2b2b2b" } # or one per theme, like logo
 ```
 
 View **[smart cards](customservices.md)** for details about all available cards (like `PiHole`) and how to configure them.
@@ -212,6 +228,15 @@ When Homer can't reach its server, or gets an error from it, it shows a "Network
 Each page's configuration is loaded from the server, so opening Homer, reloading it or switching page while the server is unreachable shows "Error loading configuration" instead. Served over HTTPS, Homer is cached in your browser as a PWA, so it opens without a connection, but its configuration isn't cached.
 
 Homer checks when it loads, when a configuration fails to load, when you come back to its tab, when your network drops or comes back, and when you click retry. While its tab is visible, it also checks every minute, or every 10 seconds while the server is unreachable. Each check sends a `HEAD` request to the dashboard page, bypassing the caches, and waits up to 10 seconds for an answer. Once the server answers again, the message goes away and the cards reload. If the configuration couldn't load, Homer loads it then.
+
+To change how often it checks, use the long form:
+
+```yaml
+connectivityCheck:
+  updateIntervalMs: 10000 # every 10 seconds
+```
+
+Set `updateIntervalMs` to `0` or `false` to stop the timed check. Homer still checks on the other occasions above, and still retries every 10 seconds while the server is unreachable. `enabled: false` turns the check off, like `connectivityCheck: false`.
 
 Behind an authentication proxy, Homer reloads the page when the check is redirected or answered with a `401` or `403`, so the proxy can ask you to log in again.
 
