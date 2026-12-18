@@ -17,7 +17,13 @@ beforeEach(async () => {
     get: () => hidden,
   });
   vi.useFakeTimers({
-    toFake: ["setInterval", "clearInterval", "setTimeout", "clearTimeout"],
+    toFake: [
+      "setInterval",
+      "clearInterval",
+      "setTimeout",
+      "clearTimeout",
+      "Date",
+    ],
   });
   vi.spyOn(console, "log").mockImplementation(() => {});
   vi.spyOn(console, "groupCollapsed").mockImplementation(() => {});
@@ -71,8 +77,10 @@ describe("updateScheduler", () => {
     expect(update.mock.contexts[0]).toBe(card);
   });
 
-  it("does not start while the tab is hidden", () => {
+  it("counts the time a background tab spent hidden before it was shown", async () => {
     hidden = true;
+    vi.resetModules();
+    scheduler = (await import("@/utils/updateScheduler.js")).default;
     const update = vi.fn();
     scheduler.register(component(1), 2000, update);
 
@@ -80,8 +88,9 @@ describe("updateScheduler", () => {
     expect(update).not.toHaveBeenCalled();
 
     setHidden(false);
-    vi.advanceTimersByTime(2000);
     expect(update).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(2000);
+    expect(update).toHaveBeenCalledTimes(2);
   });
 
   it("pauses while the tab is hidden", () => {
@@ -94,8 +103,42 @@ describe("updateScheduler", () => {
     expect(update).toHaveBeenCalledTimes(1);
 
     setHidden(false);
-    vi.advanceTimersByTime(1000);
     expect(update).toHaveBeenCalledTimes(2);
+    vi.advanceTimersByTime(1000);
+    expect(update).toHaveBeenCalledTimes(3);
+  });
+
+  it("on return, updates what is due and keeps the schedule of the rest", () => {
+    const due = vi.fn();
+    const later = vi.fn();
+    scheduler.register(component(1), 10000, due);
+    scheduler.register(component(2), 30000, later);
+    vi.advanceTimersByTime(5000);
+
+    setHidden(true);
+    vi.advanceTimersByTime(15000);
+    setHidden(false);
+    expect(due).toHaveBeenCalledTimes(1);
+    expect(later).not.toHaveBeenCalled();
+
+    vi.advanceTimersByTime(9000);
+    expect(later).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1000);
+    expect(later).toHaveBeenCalledTimes(1);
+  });
+
+  it("updates nothing extra when the tab is only hidden briefly", () => {
+    const update = vi.fn();
+    scheduler.register(component(1), 3000, update);
+    vi.advanceTimersByTime(1000);
+
+    setHidden(true);
+    vi.advanceTimersByTime(500);
+    setHidden(false);
+    expect(update).not.toHaveBeenCalled();
+
+    vi.advanceTimersByTime(2000);
+    expect(update).toHaveBeenCalledTimes(1);
   });
 
   it("stops the timer when the last component leaves", () => {
@@ -150,10 +193,12 @@ describe("updateScheduler", () => {
 
     vi.advanceTimersByTime(1000);
     setHidden(true);
+    setHidden(false);
     expect(console.log.mock.calls).toEqual([
       ["UpdateScheduler: Global timer started"],
       ["UpdateScheduler: Registered component with 1s interval"],
-      ["UpdateScheduler: Global timer stopped"],
+      ["UpdateScheduler: Global timer paused"],
+      ["UpdateScheduler: Global timer resumed"],
     ]);
     expect(console.groupCollapsed).not.toHaveBeenCalled();
   });

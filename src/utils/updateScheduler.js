@@ -14,6 +14,8 @@ class UpdateScheduler {
     this.registeredComponents = new Map();
     this.globalTimer = null;
     this.tickCount = 0;
+    this.hiddenAt =
+      typeof document !== "undefined" && document.hidden ? Date.now() : null;
     this.logs = [];
     this.logTimer = null;
   }
@@ -95,22 +97,40 @@ class UpdateScheduler {
     return component._uid || component.$.uid;
   }
 
-  startGlobalTimer() {
+  startGlobalTimer(state = "started") {
     if (!this.globalTimer) {
       this.globalTimer = setInterval(() => {
         this.tickCount++;
         this.processUpdates();
       }, TICK_INTERVAL_MS);
 
-      console.log("UpdateScheduler: Global timer started");
+      console.log(`UpdateScheduler: Global timer ${state}`);
     }
   }
 
-  stopGlobalTimer() {
+  stopGlobalTimer(state = "stopped") {
     if (this.globalTimer) {
       clearInterval(this.globalTimer);
       this.globalTimer = null;
-      console.log("UpdateScheduler: Global timer stopped");
+      console.log(`UpdateScheduler: Global timer ${state}`);
+    }
+  }
+
+  pause() {
+    this.hiddenAt = Date.now();
+    this.stopGlobalTimer("paused");
+  }
+
+  resume() {
+    if (this.hiddenAt !== null) {
+      this.tickCount += Math.floor(
+        (Date.now() - this.hiddenAt) / TICK_INTERVAL_MS,
+      );
+      this.hiddenAt = null;
+    }
+    if (this.registeredComponents.size > 0) {
+      this.processUpdates();
+      this.startGlobalTimer("resumed");
     }
   }
 
@@ -135,9 +155,9 @@ const updateScheduler = new UpdateScheduler();
 if (typeof document !== "undefined") {
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) {
-      updateScheduler.stopGlobalTimer();
-    } else if (updateScheduler.registeredComponents.size > 0) {
-      updateScheduler.startGlobalTimer();
+      updateScheduler.pause();
+    } else {
+      updateScheduler.resume();
     }
   });
 }

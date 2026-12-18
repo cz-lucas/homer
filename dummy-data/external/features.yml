@@ -106,6 +106,36 @@ services:
         endpoint: "/dummy-data/ping"
         useCredentials: false
 
+  - name: "Long subtitles"
+    icon: "fas fa-text-width"
+    items:
+      - name: "Healthchecks"
+        type: "Healthchecks"
+        icon: "fas fa-clipboard-check"
+        endpoint: "/dummy-data/healthchecks"
+        apikey: "demo"
+        subtitle: "With badges and no status, a long subtitle runs on under the badges"
+        tag: "monitoring"
+        tagstyle: "is-info"
+      - name: "Traefik"
+        type: "Traefik"
+        icon: "fas fa-route"
+        endpoint: "/dummy-data/traefik"
+        subtitle: "With a status, a long subtitle runs on under the badges but stops before the status"
+        tag: "proxy"
+        tagstyle: "is-danger"
+      - name: "NetAlertX"
+        type: "NetAlertx"
+        icon: "fas fa-network-wired"
+        endpoint: "/dummy-data/netalertx"
+        subtitle: "With quick links, a long subtitle runs on under the badges too"
+        tag: "network"
+        quick:
+          - name: "Devices"
+            url: "#features"
+          - name: "Events"
+            url: "#features"
+
   - items:
       - name: "Group without a name"
         icon: "fas fa-layer-group"
