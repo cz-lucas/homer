@@ -220,18 +220,21 @@ Jellyfin 12 disables legacy authorization on upgrade, which stops the `X-Emby-To
 
 ## EVCC
 
-Displays power data from [EVCC](https://evcc.io/). The subtitle shows solar (PV), home, battery (negative while charging) and grid power (negative while exporting); badges show battery state of charge and the grid's CO₂ intensity when EVCC has CO₂ data.
+Displays power data from [EVCC](https://evcc.io/). The subtitle shows solar (PV), home, battery (negative while charging) and grid power (negative while exporting), then the grid's CO₂ intensity when EVCC returns a numeric `tariffCo2` value. CO₂ appears automatically; make sure `"co2"` is not in `hide`. Values that don't fit end with "…". The badge shows the battery's state of charge.
 
 ```yaml
 - name: "EVCC"
   type: "Evcc"
-  logo: "assets/tools/sample.png"
-  url: https://my-service.url
-  hide: [] # Optional: hides "pv", "home", "grid", "soc", "battery", "co2", "serverError".
-  kilowattConversionThreshold: 500 # Optional (default: 500), minimum wattage at which power is displayed in kW instead of W.
+  icon: "fas fa-solar-panel"
+  url: https://evcc.example.com # Card link and API base URL
+  # endpoint: https://evcc-api.example.com # Optional: use a different API base URL
+  useCredentials: false # Optional: EVCC cross-origin requests should not send credentials
+  hide: [] # Optional: keys to hide: "pv", "home", "battery", "grid", "co2", "soc", "serverError"
+  kilowattConversionThreshold: 1000 # Optional (default: 1000): minimum W displayed as kW
+  updateIntervalMs: 30000 # Optional: refresh interval in milliseconds; false or 0 disables refresh
 ```
 
-Since 0.320.0, EVCC's API sends no CORS headers, so Homer can only read it from the same origin, or through a reverse proxy that adds an `Access-Control-Allow-Origin` header. If EVCC is on another origin, also leave `useCredentials` off for this card (set it to `false` if `proxy.useCredentials` is on), and don't set `headers` on it or in `proxy`.
+Since 0.320.0, EVCC's API sends no CORS headers, so Homer can only read it from the same origin, or through a reverse proxy that adds an `Access-Control-Allow-Origin` header. If EVCC is on another origin, leave `useCredentials` off (set it to `false` if `proxy.useCredentials` is on), and don't set `headers` on this item or in `proxy`; EVCC rejects credentials and custom headers.
 
 ## FreshRSS
 
