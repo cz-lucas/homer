@@ -181,9 +181,13 @@
           "$ref": "#/definitions/Mapping",
           "description": "Mapping for the content loaded from the URL"
         },
+        "updateIntervalMs": {
+          "type": ["integer", "boolean"],
+          "description": "Refresh interval in milliseconds for reloading the message url, minimum 1000. Set to 0 or false to disable. The global updateIntervalMs doesn't apply to the message."
+        },
         "refreshInterval": {
           "type": "integer",
-          "description": "The refresh interval in milliseconds for reloading the message url"
+          "description": "Legacy name of updateIntervalMs, still supported"
         },
         "style": {
           "type": "string",
@@ -220,7 +224,7 @@
       "type": "object",
       "additionalProperties": true,
       "title": "Mapping",
-      "description": "Where to read each message field in the response: a field name, or a path with dots for nested fields and positions for list items ('data.text', '0.text')"
+      "description": "Where to read each message field in the response: a field name, or a path with dots for nested fields and positions for list items ('data.text', '0.text'). Also text with {field} placeholders, or an object with a value, where and format, as in the JSON card"
     },
     "Proxy": {
       "type": "object",

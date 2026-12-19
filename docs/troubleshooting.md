@@ -46,6 +46,18 @@ To resolve this, you can either:
 - Modify the target server configuration so that the response of the server included following header- `Access-Control-Allow-Origin: *` (<https://developer.mozilla.org/en-US/docs/Web/HTTP/CORS#simple_requests>). It might be an option in the targeted service, otherwise depending on how the service is hosted, the proxy or web server can seamlessly add it.
 - **Use a proxy** to add the necessary CORS headers (lot of options, some of them described [here](https://enable-cors.org/server.html). Also check [`CORSair`](https://github.com/bastienwirtz/corsair), a light and simple solution)
 
+## My service card is offline when Homer is served over HTTPS
+
+If the browser console reports [mixed content](https://www.w3.org/TR/mixed-content/), the browser is blocking the card's plain HTTP requests from an HTTPS page: for example, from `https://homer.example.com` to `http://my-service.example.com`.
+
+If the service also serves its API over HTTPS, use that URL as the card's `endpoint`. Otherwise, have your HTTPS reverse proxy forward a path on Homer's origin to the service. If it forwards `https://homer.example.com/my-service/` to the service, set:
+
+```yaml
+endpoint: /my-service
+```
+
+Keep `url` set to the page the card opens when clicked. See the [smart card configuration](customservices.md#common-options) for more on these options.
+
 ## I am using an authentication proxy and homer says I am offline
 
 This should be a configuration issue.

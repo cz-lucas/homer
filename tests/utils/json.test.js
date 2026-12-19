@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import readJsonField from "@/utils/readJsonField.js";
+import { matches, readJsonField, readJsonValue } from "@/utils/json.js";
 
 describe("readJsonField", () => {
   it.each([
@@ -120,5 +120,88 @@ describe("readJsonField", () => {
         expect(() => readJsonField(data, field)).not.toThrow();
       }
     }
+  });
+});
+
+const data = {
+  name: "Homer",
+  stars: 11792.456,
+  tags: ["vue", "yaml"],
+  runs: [
+    { conclusion: "success" },
+    { conclusion: "failure" },
+    { conclusion: null },
+  ],
+};
+
+describe("readJsonValue", () => {
+  it("reads a field, or fills the placeholders of a text", () => {
+    expect(readJsonValue(data, "name")).toBe("Homer");
+    expect(readJsonValue(data, "{name}: {stars} stars")).toBe(
+      "Homer: 11792.46 stars",
+    );
+  });
+
+  it("rounds numbers and counts lists", () => {
+    expect(readJsonValue(data, "stars")).toBe(11792.46);
+    expect(readJsonValue(data, "tags")).toBe(2);
+  });
+
+  it("returns null when there is nothing to show", () => {
+    expect(readJsonValue(data, "missing")).toBe(null);
+    expect(readJsonValue(data, "{missing} and {other}")).toBe(null);
+    expect(readJsonValue(data, "runs.0")).toBe(null);
+    expect(readJsonValue(data, "constructor")).toBe(null);
+    expect(readJsonValue(data, 42)).toBe(null);
+  });
+
+  it("counts the list items matching where", () => {
+    expect(readJsonValue(data, "runs", { conclusion: "failure" })).toBe(1);
+    expect(readJsonValue(data, "runs", { conclusion: null })).toBe(1);
+    expect(
+      readJsonValue(data, "{runs} done", {
+        conclusion: ["success", "failure"],
+      }),
+    ).toBe("2 done");
+  });
+
+  it("counts a list sent on its own, with or without where", () => {
+    const list = [{ draft: false }, { draft: true }, { draft: false }];
+    expect(readJsonValue(list, "length")).toBe(3);
+    expect(readJsonValue(list, "length", { draft: false })).toBe(2);
+    expect(readJsonValue(list, "{length} ready", { draft: false })).toBe(
+      "2 ready",
+    );
+    expect(readJsonValue({ length: 5 }, "length")).toBe(5);
+  });
+
+  it("formats each value with a function of format.js", () => {
+    const sizes = { used: 1536, total: 1073741824 };
+
+    expect(readJsonValue(sizes, "used", null, "displaySize")).toBe("1.50 KiB");
+    expect(readJsonValue(sizes, "{used} of {total}", null, "displaySize")).toBe(
+      "1.50 KiB of 1.00 GiB",
+    );
+    expect(
+      readJsonValue({ t: 71.6 }, "t", null, ["displayTemperature", "°F", 0]),
+    ).toBe("72 °F");
+    expect(readJsonValue(sizes, "used", null, "unknown")).toBe(1536);
+    expect(readJsonValue(sizes, "used", null, "constructor")).toBe(1536);
+    expect(readJsonValue(sizes, "missing", null, "displaySize")).toBe(null);
+  });
+
+  it("keeps API text literal", () => {
+    expect(readJsonValue({ text: "$& $1 {name}" }, "[{text}]")).toBe(
+      "[$& $1 {name}]",
+    );
+  });
+});
+
+describe("matches", () => {
+  it("compares as text, with one value or a list", () => {
+    expect(matches(0, 0)).toBe(true);
+    expect(matches(true, "true")).toBe(true);
+    expect(matches(["up", "ok"], "ok")).toBe(true);
+    expect(matches("up", "down")).toBe(false);
   });
 });

@@ -73,17 +73,18 @@
 
           <!-- Unified layout -->
           <div
-            :class="[
-              'columns',
-              'is-multiline',
-              { 'layout-vertical': vlayout && !filter },
-            ]"
+            :class="['columns', 'is-multiline', { 'layout-vertical': vlayout }]"
           >
+            <GroupHeader
+              v-if="filter"
+              :group="{ name: filter, icon: 'fas fa-search' }"
+              class="column is-full group-title"
+            />
             <ServiceGroup
               v-for="(group, groupIndex) in services"
               :key="`${currentPage}-${groupIndex}`"
               :group="group"
-              :is-vertical="vlayout && !filter"
+              :is-vertical="vlayout"
               :proxy="config.proxy"
               :columns="config.columns"
               :group-index="groupIndex"
@@ -114,6 +115,7 @@ import Navbar from "./components/Navbar.vue";
 import GetStarted from "./components/GetStarted.vue";
 import ConnectivityChecker from "./components/ConnectivityChecker.vue";
 import ServiceGroup from "./components/ServiceGroup.vue";
+import GroupHeader from "./components/GroupHeader.vue";
 import Message from "./components/Message.vue";
 import SearchInput from "./components/SearchInput.vue";
 import SettingToggle from "./components/SettingToggle.vue";
@@ -130,6 +132,7 @@ export default {
     GetStarted,
     ConnectivityChecker,
     ServiceGroup,
+    GroupHeader,
     Message,
     SearchInput,
     SettingToggle,
@@ -230,7 +233,7 @@ export default {
       }
       this.currentPage = page;
       this.config = merge(defaults, config);
-      this.services = this.config.services;
+      this.filterServices(this.filter);
 
       document.title =
         this.config.documentTitle ||
@@ -296,13 +299,10 @@ export default {
           });
       });
     },
-    matchesFilter: function (item) {
-      const needle = this.filter?.toLowerCase();
-      return (
-        item.name.toLowerCase().includes(needle) ||
-        (item.subtitle && item.subtitle.toLowerCase().includes(needle)) ||
-        (item.tag && item.tag.toLowerCase().includes(needle)) ||
-        (item.keywords && item.keywords.toLowerCase().includes(needle))
+    matchesFilter: function (entry) {
+      const needle = this.filter.toLowerCase();
+      return ["name", "subtitle", "tag", "keywords"].some((key) =>
+        `${entry[key] ?? ""}`.toLowerCase().includes(needle),
       );
     },
     navigateToFirstService: function (target) {
@@ -321,24 +321,14 @@ export default {
         return;
       }
 
-      const searchResultItems = [];
-      for (const group of this.config.services) {
-        if (group.items !== null) {
-          for (const item of group.items) {
-            if (this.matchesFilter(item)) {
-              searchResultItems.push(item);
-            }
-          }
-        }
-      }
-
-      this.services = [
-        {
-          name: filter,
-          icon: "fas fa-search",
-          items: searchResultItems,
-        },
-      ];
+      this.services = (this.config.services ?? [])
+        .map((group) => ({
+          ...group,
+          items: (group.items ?? []).filter(
+            (item) => this.matchesFilter(group) || this.matchesFilter(item),
+          ),
+        }))
+        .filter((group) => group.items.length);
     },
     handleErrors: function (title, content) {
       return {

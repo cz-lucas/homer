@@ -31,6 +31,7 @@ Available services are located in `src/components/`:
 - [Home Assistant](#home-assistant)
 - [Immich](#immich)
 - [Jellystat](#jellystat)
+- [JSON](#json)
 - [Lidarr, Prowlarr, Sonarr, Readarr and Radarr](#lidarr-prowlarr-sonarr-readarr-and-radarr)
 - [LibrisLog](#librislog)
 - [Linkding](#linkding)
@@ -409,6 +410,54 @@ Display the number of concurrent streams on your Jellyfin server.
 ```
 
 **API Key**: You can create an API key in the dashboard of you Jellystat server: settings/API Keys -> Add Key
+
+## JSON
+
+Shows values from any API that answers with JSON. For example cards, see [Tips & Tricks](tips-and-tricks.md#show-any-json-api-in-a-card):
+
+```yaml
+- name: "Homer"
+  type: "JSON"
+  icon: "fab fa-github"
+  url: "https://github.com/homer-dashboard/homer"
+  endpoint: "https://api.github.com/repos/homer-dashboard/homer" # Optional: the JSON to read, `url` by default
+  updateIntervalMs: 600000 # GitHub allows 60 requests an hour without a token
+  mapping:
+    subtitle: "{stargazers_count} stars, {forks_count} forks"
+    badges:
+      - value: "open_issues_count"
+        label: "Open issues and pull requests"
+```
+
+`mapping` takes three optional keys:
+
+- **`subtitle`**: a value, or a list of items shown side by side. Each item takes a `value` and an optional `icon` (Font Awesome classes, as for the card `icon`). Items with nothing to show are left out.
+- **`badges`**: a list, each a `value` with an optional `label` (plain text, shown on hover), `tone` (`info` by default, `success`, `warning`, `danger`, `accent` or `neutral`), `cap` (`false`, or a ceiling such as `500`) and `showZero`.
+- **`status`**: a `value`, the states it maps to and a `label`. See below.
+
+**Values**, the status `label` included, are a field (`"forks_count"`) or text with `{field}` placeholders (`"{forks_count} forks"`):
+
+- Text without braces is always a field, so `"Healthy"` looks for a field called `Healthy`.
+- Text whose placeholders are all empty shows nothing.
+- Fields are read like the [message `mapping`](tips-and-tricks.md#mapping-fields): dots for nested fields and numbers for list positions (`workflow_runs.0.conclusion`). Keep them in quotes.
+- Only text, numbers and booleans are shown, always as text, never as HTML. Numbers are rounded to two decimals.
+- A list shows its number of items. `length` counts a list sent on its own.
+
+**`where`** goes next to any `value` and counts only the list items that match every field. Each field takes a value or a list of values: `where: { conclusion: ["failure", "timed_out"] }`. In the status, it also applies to the `label`.
+
+**`format`** goes next to any `value` and names a function from [`format.js`](https://github.com/homer-dashboard/homer/blob/main/src/utils/format.js), applied to each number or text it shows: `format: "displaySize"` turns `1073741824` into `1.00 GiB`. A list adds the function's other arguments: `format: ["displayTemperature", "°F"]`. In the status, it applies to the `label`. A badge whose value is `0` stays hidden unless `showZero` is set. See [a GitHub release](tips-and-tricks.md#a-github-release) for an example.
+
+**`status`** takes its state from `value`:
+
+- The first of the `online`, `warning`, `busy`, `offline` and `unknown` lists holding the value wins.
+- An unlisted value reads offline when `online` is listed, online otherwise.
+- With no lists, `false`, `0`, an empty list and an empty or missing field read offline. Any other text reads online, `"false"` and `"0"` included.
+- Without `value`, the status shows whether the request succeeded.
+- The `label` defaults to the state. `status: "up"` is short for `value: "up"`.
+
+Keep badges and the status `label` short, like counts, versions or scores. Longer text belongs in the subtitle, which cuts off with an ellipsis.
+
+Apart from `where` and `format`, the card computes nothing. When you need more, have the API, or a small service in front of it, send the values ready to show. An integration that needs more logic than that deserves [a card of its own](development.md#custom-services).
 
 ## Lidarr, Prowlarr, Sonarr, Readarr and Radarr
 

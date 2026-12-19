@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { flushPromises, mount } from "@vue/test-utils";
 import Message from "@/components/Message.vue";
 
@@ -22,6 +22,21 @@ const mountMessage = async (item) => {
   const wrapper = mount(Message, { props: { item } });
   await flushPromises();
   return wrapper;
+};
+
+const useSchedulerClock = () => {
+  vi.useFakeTimers({
+    toFake: [
+      "setInterval",
+      "clearInterval",
+      "setTimeout",
+      "clearTimeout",
+      "Date",
+    ],
+  });
+  for (const method of ["info", "log", "groupCollapsed", "groupEnd"]) {
+    vi.spyOn(console, method).mockImplementation(() => {});
+  }
 };
 
 const title = (wrapper) => wrapper.find(".message-header").text();
@@ -103,6 +118,44 @@ describe("Message", () => {
     expect(title(message)).toBe(expected);
   });
 
+  it("fills placeholders, and reads a value with where and format", async () => {
+    serve({
+      source: "Status",
+      headline: "All good",
+      level: "warning",
+      items: [{ unread: true }, { unread: false }, { unread: true }],
+    });
+    const message = await mountMessage({
+      url: ENDPOINT,
+      mapping: {
+        title: "{source}: {headline}",
+        style: "is-{level}",
+        content: {
+          value: "items",
+          where: { unread: true },
+          format: ["displayCount", "unread item"],
+        },
+      },
+    });
+
+    expect(title(message)).toBe("Status: All good");
+    expect(message.find(".message").classes()).toContain("is-warning");
+    expect(body(message).text()).toBe("2 unread items");
+  });
+
+  it("reads a field named with braces as before, and keeps the configured value when placeholders are empty", async () => {
+    serve({ "{odd}": "Exact", text: "body" });
+    const message = await mountMessage({
+      url: ENDPOINT,
+      title: "Local",
+      content: "local",
+      mapping: { title: "{odd}", content: "{missing}" },
+    });
+
+    expect(title(message)).toBe("Exact");
+    expect(body(message).text()).toBe("local");
+  });
+
   it("keeps the configured value when the mapping names an inherited property", async () => {
     serve({ text: "body" });
     const message = await mountMessage({
@@ -182,13 +235,13 @@ describe("Message", () => {
     expect(body(message).text()).toBe("local");
   });
 
-  it("refreshes on refreshInterval until unmounted", async () => {
-    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+  it.each([
+    ["updateIntervalMs", false],
+    ["refreshInterval", true],
+  ])("refreshes on %s until unmounted", async (key, legacy) => {
+    useSchedulerClock();
     serve({ title: "Remote" });
-    const message = await mountMessage({
-      url: ENDPOINT,
-      refreshInterval: 1000,
-    });
+    const message = await mountMessage({ url: ENDPOINT, [key]: 1000 });
     expect(fetch).toHaveBeenCalledTimes(1);
 
     vi.advanceTimersByTime(1000);
@@ -196,6 +249,67 @@ describe("Message", () => {
 
     message.unmount();
     vi.advanceTimersByTime(5000);
+    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(console.info).toHaveBeenCalledTimes(legacy ? 1 : 0);
+  });
+
+  it("prefers updateIntervalMs over refreshInterval, and stops at 0", async () => {
+    useSchedulerClock();
+    serve({ title: "Remote" });
+    await mountMessage({
+      url: ENDPOINT,
+      updateIntervalMs: 0,
+      refreshInterval: 1000,
+    });
+
+    vi.advanceTimersByTime(5000);
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(console.info).not.toHaveBeenCalled();
+  });
+
+  it.each([0, false, -1, true, "soon"])(
+    "does not refresh with updateIntervalMs: %s",
+    async (interval) => {
+      useSchedulerClock();
+      serve({ title: "Remote" });
+      await mountMessage({ url: ENDPOINT, updateIntervalMs: interval });
+
+      vi.advanceTimersByTime(5000);
+      expect(fetch).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it("ignores the global updateIntervalMs", async () => {
+    useSchedulerClock();
+    serve({ title: "Remote" });
+    mount(Message, {
+      props: { item: { url: ENDPOINT } },
+      global: { provide: { config: () => ({ updateIntervalMs: 1000 }) } },
+    });
+    await flushPromises();
+
+    vi.advanceTimersByTime(5000);
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("pauses while the tab is hidden, and catches up on return", async () => {
+    useSchedulerClock();
+    onTestFinished(() => delete document.hidden);
+    const setHidden = (hidden) => {
+      Object.defineProperty(document, "hidden", {
+        configurable: true,
+        get: () => hidden,
+      });
+      document.dispatchEvent(new Event("visibilitychange"));
+    };
+    serve({ title: "Remote" });
+    await mountMessage({ url: ENDPOINT, updateIntervalMs: 1000 });
+
+    setHidden(true);
+    vi.advanceTimersByTime(5000);
+    expect(fetch).toHaveBeenCalledTimes(1);
+
+    setHidden(false);
     expect(fetch).toHaveBeenCalledTimes(2);
   });
 

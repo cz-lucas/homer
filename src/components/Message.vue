@@ -19,7 +19,11 @@
 <script>
 import fetchOptions from "@/utils/fetchOptions.js";
 import sanitizeHtml from "@/utils/sanitizeHtml.js";
-import readJsonField from "@/utils/readJsonField.js";
+import { readJsonField, readJsonValue } from "@/utils/json.js";
+import updateScheduler from "@/utils/updateScheduler.js";
+
+const isSpec = (value) =>
+  value !== null && typeof value === "object" && !Array.isArray(value);
 
 export default {
   name: "Message",
@@ -29,7 +33,6 @@ export default {
   data: function () {
     return {
       message: {},
-      refreshTimer: null,
     };
   },
   computed: {
@@ -46,21 +49,19 @@ export default {
       // A page switch rebuilds the config and replaces this prop, so the
       // endpoint has to be queried again, not just reset to the config value.
       handler: function (item) {
-        clearInterval(this.refreshTimer);
+        updateScheduler.unregister(this);
         this.message = { ...item };
         this.getMessage();
 
-        if (item?.url && item.refreshInterval) {
-          this.refreshTimer = setInterval(
-            this.getMessage,
-            item.refreshInterval,
-          );
+        const interval = item?.url ? this.updateInterval(item) : 0;
+        if (interval > 0) {
+          updateScheduler.register(this, interval, this.getMessage);
         }
       },
     },
   },
   beforeUnmount: function () {
-    clearInterval(this.refreshTimer);
+    updateScheduler.unregister(this);
   },
   methods: {
     getMessage: async function () {
@@ -125,12 +126,33 @@ export default {
     mapRemoteMessage: function (message) {
       const mapped = {};
       for (const [prop, field] of Object.entries(this.item.mapping)) {
-        const value = readJsonField(message, field);
+        const value = this.mapField(message, field);
         if (value) {
           mapped[prop] = value;
         }
       }
       return mapped;
+    },
+
+    mapField: function (message, field) {
+      if (isSpec(field)) {
+        return readJsonValue(message, field.value, field.where, field.format);
+      }
+      const value = readJsonField(message, field);
+      return value === undefined && String(field).includes("{")
+        ? readJsonValue(message, field)
+        : value;
+    },
+
+    updateInterval: function (item) {
+      let key = "updateIntervalMs";
+      if (!Object.hasOwn(item, key) && Object.hasOwn(item, "refreshInterval")) {
+        console.info(
+          `[LEGACY] The message uses "refreshInterval", the old name of "${key}". Both work.`,
+        );
+        key = "refreshInterval";
+      }
+      return parseInt(item[key], 10) || 0;
     },
   },
 };

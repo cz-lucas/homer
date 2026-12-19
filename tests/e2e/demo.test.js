@@ -84,6 +84,27 @@ describe("demo page", () => {
     ).toEqual(["message"]);
   });
 
+  it("keeps the columns layout and the groups while searching", async () => {
+    await page.fill("#search", "home");
+    const found = await page.waitForFunction(() => {
+      const groups = [...document.querySelectorAll(".group-title")].map(
+        (title) => title.textContent.trim(),
+      );
+      return (
+        groups.length < 4 && {
+          groups,
+          columns: !!document.querySelector(".layout-vertical"),
+        }
+      );
+    });
+    await page.fill("#search", "");
+
+    expect(await found.jsonValue()).toEqual({
+      groups: ["home", "Network & security", "Home"],
+      columns: true,
+    });
+  });
+
   it("logs nothing but the sanitizer warning", () => {
     expect(log).toEqual({
       errors: [],

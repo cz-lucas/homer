@@ -7,7 +7,6 @@
         ref="search"
         name="search"
         type="search"
-        :value="value"
         @input.stop="search($event.target.value)"
         @keydown.enter.exact.prevent="open()"
         @keydown.alt.enter.prevent="open('_blank')"
@@ -20,7 +19,6 @@
 export default {
   name: "SearchInput",
   props: {
-    value: String,
     hotkey: {
       type: String,
       default: "/",
@@ -51,6 +49,7 @@ export default {
   },
   beforeUnmount() {
     document.removeEventListener("keydown", this._keyListener);
+    this.$emit("search-cancel");
   },
   methods: {
     open: function (target = null) {

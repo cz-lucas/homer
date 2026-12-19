@@ -115,7 +115,7 @@ message:
   # mapping: # allows to map fields from the remote format to the one expected by Homer
   #   title: 'id' # use value from field 'id' as title
   #   content: 'value' # value from field 'value' as content
-  # refreshInterval: 10000 # Optional: time interval to refresh message
+  # updateIntervalMs: 10000 # Optional: refresh the message every 10 seconds, minimum 1000. Its own setting: the global `updateIntervalMs` doesn't apply. Formerly `refreshInterval`, which still works.
   # useCredentials: true # Optional: send cookies & authorization headers with the request. The `proxy` settings don't apply to the message.
   # headers: # Optional: send custom headers with the request.
   #   Authorization: "Bearer <token>"
@@ -126,7 +126,7 @@ message:
   # mapping:
   #   title: 'id'
   #   content: 'value'
-  # refreshInterval: 10000
+  # updateIntervalMs: 10000
   style: "is-warning"
   title: "Optional message!"
   icon: "fa fa-exclamation-triangle"

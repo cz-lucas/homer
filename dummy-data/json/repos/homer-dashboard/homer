@@ -1,0 +1,32 @@
+{
+  "id": 137308006,
+  "name": "homer",
+  "full_name": "homer-dashboard/homer",
+  "html_url": "https://github.com/homer-dashboard/homer",
+  "description": "A very simple static homepage for your server.",
+  "homepage": "https://homer-demo.netlify.app/",
+  "language": "Vue",
+  "stargazers_count": 11792,
+  "watchers_count": 11792,
+  "subscribers_count": 57,
+  "forks_count": 934,
+  "open_issues_count": 75,
+  "topics": [
+    "dashboard",
+    "hacktoberfest",
+    "homepage",
+    "self-hosted",
+    "toolbox",
+    "vuejs"
+  ],
+  "default_branch": "main",
+  "archived": false,
+  "created_at": "2018-06-14T04:57:54Z",
+  "updated_at": "2026-12-18T23:05:44Z",
+  "pushed_at": "2026-12-19T10:45:52Z",
+  "license": {
+    "key": "apache-2.0",
+    "name": "Apache License 2.0",
+    "spdx_id": "Apache-2.0"
+  }
+}

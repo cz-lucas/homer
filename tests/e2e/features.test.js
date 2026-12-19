@@ -268,19 +268,24 @@ describe("features page", () => {
     expect(pings).toBe(0);
   });
 
-  it("focuses search on the hotkey and finds cards by keyword", async () => {
+  it("focuses search on the hotkey and finds cards by keyword, in their groups", async () => {
     await page.evaluate(() => document.activeElement?.blur());
     await page.keyboard.press("Shift");
     await page.waitForFunction(() => document.activeElement?.id === "search");
     await page.keyboard.type("reddit");
     const found = await page.waitForFunction(() => {
-      const titles = [...document.querySelectorAll(".card .title")].map(
-        (title) => title.textContent.trim(),
-      );
-      return !titles.includes("Styled card") && titles;
+      const shown = [
+        ...document.querySelectorAll(".group-title, .card .title"),
+      ].map((title) => title.textContent.trim());
+      return !shown.includes("Styled card") && shown;
     });
 
-    expect(await found.jsonValue()).toEqual(["Bookmark", "Search for reddit"]);
+    expect(await found.jsonValue()).toEqual([
+      "reddit",
+      "Cards and links",
+      "Bookmark",
+      "Search for reddit",
+    ]);
   });
 
   it("logs nothing", () => {

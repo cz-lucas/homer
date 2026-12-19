@@ -37,7 +37,7 @@ All service components follow this architecture:
 - Use the `service.js` mixin (`src/mixins/service.js`) for common API functionality. It supplies the `item` prop, calls your `fetchData()` once on create, and owns error state through `load()` and `serverError`.
 - Cards refresh on the `updateIntervalMs` schedule by default. One with nothing worth re-fetching declares `autoUpdate: false` and is never polled.
 - Use a custom `fetch` method provided by the service mixin to seamlessly support proxy configuration, custom headers, and credentials.
-- Keep display formatting out of the mixin. `capCount`, `displayCount`, `displayVersion`, `displayPercent`, `displayLatency`, `displayTemperature`, `displayRate`, `displaySize` and `displayDuration` are pure functions in `src/utils/format.js`, importable by anything, including components that are not cards. Anything needing `this` (the item config, the proxy, the lifecycle) belongs on the mixin instead.
+- Keep display formatting out of the mixin. `capCount`, `displayCount`, `displayVersion`, `displayPercent`, `displayLatency`, `displayTemperature`, `displayRate`, `displaySize` and `displayDuration` are pure functions in `src/utils/format.js`, importable by anything, including components that are not cards. The JSON card's `format` calls them by name from the user's config, so renaming one or changing its arguments breaks configs. Anything needing `this` (the item config, the proxy, the lifecycle) belongs on the mixin instead.
 - Never render HTML returned by an API with a bare `v-html`: pass it through `sanitizeHtml()` from `src/utils/sanitizeHtml.js` first.
 - A setting with a value per theme (`{ light, dark }`) goes through `this.themeVariant(value, name)` from the `src/mixins/theme.js` mixin, which follows the theme `App` provides. `<Logo>` and `Generic` use it for logos, card backgrounds and quick link colours.
 - Never call the native `fetch` in a service component unless you have a specific reason not to. See `OpenWeather` (third-party public API) or `Rtorrent` (XML-RPC on a separate host) for use case where the service fetch is not suitable. Such a card declares `card-contract: off fetch -- <reason>` and still wraps its request in `this.load()`.
@@ -58,6 +58,8 @@ Services support automatic data refreshing using a centralized scheduler system 
 - **Use global default**: Omit `updateIntervalMs` to use global setting
 
 The mixin still accepts `checkInterval`, `downloadInterval`, `rateInterval`, `torrentInterval` and `updateInterval`, logging a deprecation warning for each.
+
+The message refreshes on the same scheduler, with its own `message.updateIntervalMs` only: the global default doesn't apply to it. It still accepts its legacy name, `refreshInterval`, logging a `[LEGACY]` note.
 
 ### Configuration & Routing
 

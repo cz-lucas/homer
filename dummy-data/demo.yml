@@ -17,7 +17,7 @@ message:
     title: "data.title"
     style: "data.style"
     content: "data.items.0.text"
-  refreshInterval: 60000
+  updateIntervalMs: 60000
   headers:
     X-Demo: "message"
   icon: "fas fa-bullhorn"
@@ -285,6 +285,25 @@ services:
         type: "Mealie"
         icon: "fas fa-utensils"
         endpoint: "/dummy-data/mealie"
+      - name: "Homer on GitHub"
+        logo:
+          light: "https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/github.png"
+          dark: "https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/github-light.png"
+        url: "https://github.com/homer-dashboard/homer"
+        endpoint: "/dummy-data/json/repos/homer-dashboard/homer"
+        type: "JSON"
+        mapping:
+          subtitle:
+            - icon: "fa-solid fa-star"
+              value: "stargazers_count"
+            - icon: "fa-solid fa-eye"
+              value: "subscribers_count"
+            - icon: "fa-solid fa-code-fork"
+              value: "forks_count"
+          badges:
+            - value: "open_issues_count"
+              label: "Open issues and pull requests"
+              cap: false
 
   - name: "Productivity"
     icon: "fas fa-briefcase"
