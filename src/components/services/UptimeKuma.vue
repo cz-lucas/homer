@@ -23,6 +23,7 @@ const BEAT_STATE = {
 export default {
   name: "UptimeKuma",
   mixins: [service],
+  requestCacheTtlMs: 3000,
   data: () => ({
     incident: null,
     heartbeat: null,
@@ -144,7 +145,7 @@ export default {
   },
   methods: {
     fetchData: function () {
-      const now = Date.now();
+      const now = Math.floor(Date.now() / 1000);
       const requests = [
         this.fetch(
           `/api/status-page/heartbeat/${this.slug}?cachebust=${now}`,

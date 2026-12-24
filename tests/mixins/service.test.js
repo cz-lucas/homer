@@ -8,6 +8,7 @@ const respond = (overrides = {}) => ({
   status: 200,
   json: async () => ({ ok: 1 }),
   text: async () => "plain",
+  clone: () => respond(overrides),
   ...overrides,
 });
 
@@ -43,7 +44,7 @@ describe("fetch", () => {
     expect(fetch).toHaveBeenCalledWith(expected, expect.anything());
   });
 
-  it("bypasses the cache by default", async () => {
+  it("revalidates the browser cache on a network request", async () => {
     stubFetch();
     await mountCard({ url: "http://svc.local" }).vm.fetch("/");
     expect(fetch.mock.calls[0][1]).toEqual({
@@ -78,6 +79,67 @@ describe("fetch", () => {
     const card = mountCard({ url: "http://svc.local" });
     expect(await card.vm.fetch("/")).toEqual({ ok: 1 });
     expect(await card.vm.fetch("/", {}, false)).toBe("plain");
+  });
+
+  it("shares duplicate requests across cards", async () => {
+    stubFetch();
+    const options = { requestCacheTtlMs: 3000 };
+    const first = mountCard({ url: "http://svc.local" }, { options });
+    const second = mountCard({ url: "http://svc.local" }, { options });
+    await Promise.all([
+      first.vm.fetch("/api?cachebust=123"),
+      second.vm.fetch("/api?cachebust=123"),
+    ]);
+    await second.vm.fetch("/api?cachebust=456");
+    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(fetch).toHaveBeenNthCalledWith(
+      1,
+      "http://svc.local/api?cachebust=123",
+      expect.anything(),
+    );
+    expect(fetch).toHaveBeenNthCalledWith(
+      2,
+      "http://svc.local/api?cachebust=456",
+      expect.anything(),
+    );
+  });
+
+  it("does not cache cards that have not opted in", async () => {
+    stubFetch();
+    const card = mountCard(
+      { url: "http://svc.local", requestCacheTtlMs: 3000 },
+      { config: { requestCacheTtlMs: 3000 } },
+    );
+    await card.vm.fetch("/api");
+    await card.vm.fetch("/api");
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it.each([false, 0])("can disable an opted-in card with %s", async (ttlMs) => {
+    stubFetch();
+    const card = mountCard(
+      { url: "http://svc.local", requestCacheTtlMs: ttlMs },
+      { options: { requestCacheTtlMs: 3000 } },
+    );
+    await card.vm.fetch("/api");
+    await card.vm.fetch("/api");
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it("uses the cache span declared by the card", async () => {
+    stubFetch();
+    const clock = vi.spyOn(Date, "now").mockReturnValue(1000);
+    const card = mountCard(
+      { url: "http://svc.local" },
+      { options: { requestCacheTtlMs: 3000 } },
+    );
+    await card.vm.fetch("/api?cachebust=1");
+    clock.mockReturnValue(3999);
+    await card.vm.fetch("/api?cachebust=1");
+    expect(fetch).toHaveBeenCalledTimes(1);
+    clock.mockReturnValue(4000);
+    await card.vm.fetch("/api?cachebust=1");
+    expect(fetch).toHaveBeenCalledTimes(2);
   });
 
   it("rejects a failed response, keeping it as the cause", async () => {
