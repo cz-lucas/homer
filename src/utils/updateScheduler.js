@@ -7,12 +7,17 @@
 
 const TICK_INTERVAL_MS = 1000; // 1 second tick resolution
 const MIN_INTERVAL_MS = TICK_INTERVAL_MS; // Minimum allowed update interval
+const LOG_DELAY_MS = 1000;
 
 class UpdateScheduler {
   constructor() {
     this.registeredComponents = new Map();
     this.globalTimer = null;
     this.tickCount = 0;
+    this.hiddenAt =
+      typeof document !== "undefined" && document.hidden ? Date.now() : null;
+    this.logs = [];
+    this.logTimer = null;
   }
 
   register(component, intervalMs, updateMethod) {
@@ -40,12 +45,14 @@ class UpdateScheduler {
       component,
       interval: intervalSeconds,
       method: updateMethod,
-      lastUpdate: 0,
+      lastUpdate: this.tickCount,
     });
 
-    this.startGlobalTimer();
-    console.log(
-      `UpdateScheduler: Registered component with ${intervalSeconds}s interval`,
+    if (typeof document === "undefined" || !document.hidden) {
+      this.startGlobalTimer();
+    }
+    this.log(
+      `Registered ${this.describe(component)} with ${intervalSeconds}s interval`,
     );
   }
 
@@ -54,7 +61,7 @@ class UpdateScheduler {
     const removed = this.registeredComponents.delete(componentId);
 
     if (removed) {
-      console.log("UpdateScheduler: Unregistered component");
+      this.log(`Unregistered ${this.describe(component)}`);
     }
 
     if (this.registeredComponents.size === 0) {
@@ -62,30 +69,68 @@ class UpdateScheduler {
     }
   }
 
-  generateComponentId(component) {
-    // Use component's unique identifier or Vue instance uid
-    return component._uid || component.$.uid
+  describe(component) {
+    const type = component.$options?.name ?? "component";
+    const name = component.item?.name;
+    return name && name !== type ? `${type} "${name}"` : type;
   }
 
-  startGlobalTimer() {
-    if (!this.globalTimer) {
-      this.tickCount = 0;
+  log(line) {
+    this.logs.push(line);
+    clearTimeout(this.logTimer);
+    this.logTimer = setTimeout(() => this.flushLogs(), LOG_DELAY_MS);
+  }
 
+  flushLogs() {
+    const lines = this.logs.splice(0);
+    if (lines.length === 1) {
+      console.log(`UpdateScheduler: ${lines[0]}`);
+      return;
+    }
+    console.groupCollapsed(`UpdateScheduler: ${lines.length} changes`);
+    lines.forEach((line) => console.log(line));
+    console.groupEnd();
+  }
+
+  generateComponentId(component) {
+    // Use component's unique identifier or Vue instance uid
+    return component._uid || component.$.uid;
+  }
+
+  startGlobalTimer(state = "started") {
+    if (!this.globalTimer) {
       this.globalTimer = setInterval(() => {
         this.tickCount++;
         this.processUpdates();
       }, TICK_INTERVAL_MS);
 
-      console.log("UpdateScheduler: Global timer started");
+      console.log(`UpdateScheduler: Global timer ${state}`);
     }
   }
 
-  stopGlobalTimer() {
+  stopGlobalTimer(state = "stopped") {
     if (this.globalTimer) {
       clearInterval(this.globalTimer);
       this.globalTimer = null;
-      this.tickCount = 0;
-      console.log("UpdateScheduler: Global timer stopped");
+      console.log(`UpdateScheduler: Global timer ${state}`);
+    }
+  }
+
+  pause() {
+    this.hiddenAt = Date.now();
+    this.stopGlobalTimer("paused");
+  }
+
+  resume() {
+    if (this.hiddenAt !== null) {
+      this.tickCount += Math.floor(
+        (Date.now() - this.hiddenAt) / TICK_INTERVAL_MS,
+      );
+      this.hiddenAt = null;
+    }
+    if (this.registeredComponents.size > 0) {
+      this.processUpdates();
+      this.startGlobalTimer("resumed");
     }
   }
 
@@ -110,9 +155,9 @@ const updateScheduler = new UpdateScheduler();
 if (typeof document !== "undefined") {
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) {
-      updateScheduler.stopGlobalTimer();
-    } else if (updateScheduler.registeredComponents.size > 0) {
-      updateScheduler.startGlobalTimer();
+      updateScheduler.pause();
+    } else {
+      updateScheduler.resume();
     }
   });
 }

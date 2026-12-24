@@ -1,0 +1,9 @@
+{
+  "hardware": {
+    "shortname": "UCGULTRA"
+  },
+  "name": "UniFi Cloud Gateway Ultra",
+  "deviceState": "ready",
+  "hasInternet": true,
+  "hasInternetLastChanged": 1797760000000
+}

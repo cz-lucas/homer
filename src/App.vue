@@ -5,6 +5,7 @@
     :class="[
       `theme-${config.theme}`,
       `page-${currentPage}`,
+      `fa-width-${config.defaults.iconWidth}`,
       isDark ? 'dark' : 'light',
       !config.footer ? 'no-footer' : '',
     ]"
@@ -14,10 +15,10 @@
       <section v-if="config.header" class="first-line">
         <div v-cloak class="container">
           <div class="logo">
-            <a href="#">
-              <img v-if="config.logo" :src="config.logo" alt="dashboard logo" />
+            <a v-if="config.logo" href="#">
+              <Logo :src="config.logo" alt="dashboard logo" />
             </a>
-            <i v-if="config.icon" :class="config.icon"></i>
+            <Icon v-if="config.icon" :icon="config.icon" />
           </div>
           <div class="dashboard-title">
             <span class="headline">{{ config.subtitle }}</span>
@@ -27,6 +28,7 @@
       </section>
 
       <Navbar
+        v-show="showNavbar"
         :open="showMenu"
         :links="config.links"
         @navbar-toggle="showMenu = !showMenu"
@@ -45,10 +47,10 @@
         />
 
         <SearchInput
-          class="navbar-item is-inline-block-mobile"
+          v-if="showNavbar"
+          class="navbar-item"
           :hotkey="searchHotkey()"
           @input="filterServices($event)"
-          @search-focus="showMenu = true"
           @search-open="navigateToFirstService"
           @search-cancel="filterServices()"
         />
@@ -57,29 +59,32 @@
     <section id="main-section" class="section">
       <div v-cloak class="container">
         <ConnectivityChecker
-          v-if="config.connectivityCheck"
-          @network-status-update="offline = $event"
+          v-if="connectivityCheck"
+          ref="checker"
+          :update-interval-ms="config.connectivityCheck.updateIntervalMs"
+          @network-status-update="onNetworkStatus"
         />
 
         <GetStarted v-if="configurationNeeded" />
 
-        <div v-if="!offline">
+        <div :key="dashboardKey">
           <!-- Optional messages -->
           <Message :item="config.message" />
 
           <!-- Unified layout -->
           <div
-            :class="[
-              'columns',
-              'is-multiline',
-              { 'layout-vertical': vlayout && !filter },
-            ]"
+            :class="['columns', 'is-multiline', { 'layout-vertical': vlayout }]"
           >
+            <GroupHeader
+              v-if="filter"
+              :group="{ name: filter, icon: 'fas fa-search' }"
+              class="column is-full group-title"
+            />
             <ServiceGroup
               v-for="(group, groupIndex) in services"
               :key="`${currentPage}-${groupIndex}`"
               :group="group"
-              :is-vertical="vlayout && !filter"
+              :is-vertical="vlayout"
               :proxy="config.proxy"
               :columns="config.columns"
               :group-index="groupIndex"
@@ -104,16 +109,20 @@
 <script>
 import { parse } from "yaml";
 import merge from "lodash.merge";
+import fetchOptions from "@/utils/fetchOptions.js";
 
 import Navbar from "./components/Navbar.vue";
 import GetStarted from "./components/GetStarted.vue";
 import ConnectivityChecker from "./components/ConnectivityChecker.vue";
 import ServiceGroup from "./components/ServiceGroup.vue";
+import GroupHeader from "./components/GroupHeader.vue";
 import Message from "./components/Message.vue";
 import SearchInput from "./components/SearchInput.vue";
 import SettingToggle from "./components/SettingToggle.vue";
 import DarkMode from "./components/DarkMode.vue";
 import DynamicTheme from "./components/DynamicTheme.vue";
+import Logo from "./components/Logo.vue";
+import Icon from "./components/Icon.vue";
 
 import defaultConfig from "./assets/defaults.yml?raw";
 
@@ -124,21 +133,28 @@ export default {
     GetStarted,
     ConnectivityChecker,
     ServiceGroup,
+    GroupHeader,
     Message,
     SearchInput,
     SettingToggle,
     DarkMode,
     DynamicTheme,
+    Logo,
+    Icon,
   },
   provide() {
     return {
       config: () => this.config,
+      isDark: () => this.isDark,
     };
   },
   data: function () {
     return {
       loaded: false,
       currentPage: null,
+      builds: 0,
+      failed: false,
+      dashboardKey: 0,
       configNotFound: false,
       config: null,
       services: null,
@@ -152,6 +168,15 @@ export default {
   computed: {
     configurationNeeded: function () {
       return (this.loaded && !this.services) || this.configNotFound;
+    },
+    showNavbar: function () {
+      return this.config.navbar ?? Boolean(this.config.links);
+    },
+    connectivityCheck: function () {
+      return (
+        this.config.connectivityCheck?.enabled ??
+        Boolean(this.config.connectivityCheck)
+      );
     },
   },
   created: async function () {
@@ -169,25 +194,48 @@ export default {
         return this.config.hotkey.search;
       }
     },
+    onNetworkStatus: function (offline) {
+      const reconnected = this.offline && !offline;
+      this.offline = offline;
+      if (reconnected && this.failed) {
+        this.buildDashboard();
+      } else if (reconnected) {
+        this.dashboardKey++;
+      }
+    },
     buildDashboard: async function () {
+      this.showMenu = false;
+      const build = ++this.builds;
+      const page = window.location.hash.substring(1) || "default";
       const defaults = parse(defaultConfig);
       let config;
+      let configNotFound = false;
+      let failed = false;
       try {
-        config = await this.getConfig();
-        this.currentPage = window.location.hash.substring(1) || "default";
-
-        if (this.currentPage !== "default") {
-          let pageConfig = await this.getConfig(
-            `assets/${this.currentPage}.yml`,
-          );
-          config = Object.assign(config, pageConfig);
+        const configs = [await this.getConfig()];
+        if (page !== "default") {
+          configs.push(await this.getConfig(`assets/${page}.yml`));
         }
+        configNotFound = configs.includes(null);
+        config = Object.assign({}, ...configs, {
+          defaults: Object.assign({}, ...configs.map((c) => c?.defaults)),
+        });
       } catch (error) {
         console.log(error);
+        failed = true;
         config = this.handleErrors("⚠️ Error loading configuration", error);
       }
+      if (build !== this.builds) {
+        return;
+      }
+      this.configNotFound = configNotFound;
+      this.failed = failed;
+      if (failed) {
+        this.$refs.checker?.checkOffline();
+      }
+      this.currentPage = page;
       this.config = merge(defaults, config);
-      this.services = this.config.services;
+      this.filterServices(this.filter);
 
       document.title =
         this.config.documentTitle ||
@@ -205,38 +253,58 @@ export default {
         this.createStylesheet(stylesheet);
       }
     },
-    getConfig: function (path = "assets/config.yml") {
-      return fetch(path).then((response) => {
-        if (response.status == 404 || response.redirected) {
-          this.configNotFound = true;
-          return {};
+    getConfig: function (source = "assets/config.yml", chain = []) {
+      const { url, ...item } =
+        typeof source === "string" ? { url: source } : source;
+      const address = new URL(url, window.location.href).href;
+      if (chain.includes(address)) {
+        throw Error(`externalConfig loops back to ${url}`);
+      }
+      const options = fetchOptions({ item, init: { cache: "no-cache" } });
+      const request = fetch(url, options).catch((error) => {
+        throw Error(`Couldn't reach ${url}`, { cause: error });
+      });
+
+      return request.then((response) => {
+        if (!chain.length && (response.status == 404 || response.redirected)) {
+          return null;
         }
 
         if (!response.ok) {
-          throw Error(`${response.statusText}: ${response.body}`);
+          throw Error(`HTTP ${response.status} for ${url}`);
         }
 
         const that = this;
         return response
           .text()
           .then((body) => {
-            return parse(body, { merge: true });
+            if (chain.length && /^\s*<[!a-z]/i.test(body)) {
+              throw Error(
+                `externalConfig ${url} returned a web page, likely a login page`,
+              );
+            }
+            return parse(body, { merge: true, maxAliasCount: 1000 });
           })
           .then(function (config) {
-            if (config.externalConfig) {
-              return that.getConfig(config.externalConfig);
+            if (
+              chain.length &&
+              (typeof config !== "object" || Array.isArray(config))
+            ) {
+              throw Error(
+                `externalConfig ${url} didn't return a configuration`,
+              );
             }
-            return config;
+            if (config?.externalConfig) {
+              return that.getConfig(config.externalConfig, [...chain, address]);
+            }
+            return config ?? {};
           });
       });
     },
-    matchesFilter: function (item) {
-      const needle = this.filter?.toLowerCase();
-      return (
-        item.name.toLowerCase().includes(needle) ||
-        (item.subtitle && item.subtitle.toLowerCase().includes(needle)) ||
-        (item.tag && item.tag.toLowerCase().includes(needle)) ||
-        (item.keywords && item.keywords.toLowerCase().includes(needle))
+    matchesFilter: function (entry) {
+      const needle = this.filter.toLowerCase();
+      return ["name", "subtitle", "tag", "keywords"].some((key) =>
+        `${entry[key] ?? ""}`.toLowerCase().includes(needle),
       );
     },
     navigateToFirstService: function (target) {
@@ -255,24 +323,14 @@ export default {
         return;
       }
 
-      const searchResultItems = [];
-      for (const group of this.config.services) {
-        if (group.items !== null) {
-          for (const item of group.items) {
-            if (this.matchesFilter(item)) {
-              searchResultItems.push(item);
-            }
-          }
-        }
-      }
-
-      this.services = [
-        {
-          name: filter,
-          icon: "fas fa-search",
-          items: searchResultItems,
-        },
-      ];
+      this.services = (this.config.services ?? [])
+        .map((group) => ({
+          ...group,
+          items: (group.items ?? []).filter(
+            (item) => this.matchesFilter(group) || this.matchesFilter(item),
+          ),
+        }))
+        .filter((group) => group.items.length);
     },
     handleErrors: function (title, content) {
       return {

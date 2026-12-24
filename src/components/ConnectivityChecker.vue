@@ -18,7 +18,7 @@
     </h1>
     <p>
       <a
-        href="https://github.com/bastienwirtz/homer/blob/main/docs/configuration.md#connectivity-checks"
+        href="https://github.com/homer-dashboard/homer/blob/main/docs/configuration.md#connectivity-checks"
         >More information →</a
       >
     </p>
@@ -26,51 +26,63 @@
 </template>
 
 <script>
+import updateScheduler from "@/utils/updateScheduler.js";
+
 export default {
   name: "ConnectivityChecker",
+  props: {
+    updateIntervalMs: {
+      type: [Number, Boolean],
+      default: 60000,
+    },
+  },
   data: function () {
     return {
       offline: false,
+      checks: 0,
     };
   },
+  computed: {
+    interval: function () {
+      return this.offline ? 10000 : parseInt(this.updateIntervalMs, 10) || 0;
+    },
+  },
+  watch: {
+    interval: {
+      immediate: true,
+      handler: function (interval) {
+        if (interval > 0) {
+          updateScheduler.register(this, interval, this.checkOffline);
+        } else {
+          updateScheduler.unregister(this);
+        }
+      },
+    },
+  },
   created: function () {
-    if (/t=\d+/.test(window.location.href)) {
-      window.history.replaceState({}, document.title, window.location.pathname);
+    const url = new URL(window.location);
+    if (/^\d+$/.test(url.searchParams.get("t"))) {
+      url.searchParams.delete("t");
+      window.history.replaceState({}, document.title, url.href);
     }
     this.checkOffline();
 
-    document.addEventListener(
-      "visibilitychange",
-      this.handleVisibilityChange,
-      false,
-    );
-    window.addEventListener("online", this.handleOnline, false);
-    window.addEventListener("offline", this.handleOffline, false);
+    window.addEventListener("online", this.checkOffline, false);
+    window.addEventListener("offline", this.checkOffline, false);
   },
   beforeUnmount: function () {
-    document.removeEventListener(
-      "visibilitychange",
-      this.handleVisibilityChange,
-    );
-    window.removeEventListener("online", this.handleOnline);
-    window.removeEventListener("offline", this.handleOffline);
+    updateScheduler.unregister(this);
+    window.removeEventListener("online", this.checkOffline);
+    window.removeEventListener("offline", this.checkOffline);
   },
   methods: {
-    handleVisibilityChange: function () {
-      if (document.visibilityState === "visible") {
-        this.checkOffline();
-      }
-    },
-    handleOnline: function () {
-      this.checkOffline();
-    },
-    handleOffline: function () {
-      this.offline = true;
-    },
     checkOffline: function () {
+      const check = ++this.checks;
+
       // Global online check
       if (!navigator.onLine) {
         this.offline = true;
+        this.$emit("network-status-update", true);
         return;
       }
 
@@ -80,12 +92,19 @@ export default {
       const aliveCheckUrl = new URL(window.location);
       aliveCheckUrl.searchParams.set("t", new Date().valueOf());
 
+      const controller = new AbortController();
+      setTimeout(() => controller.abort(), 10000);
+
       return fetch(aliveCheckUrl, {
         method: "HEAD",
         cache: "no-store",
         redirect: "manual",
+        signal: controller.signal,
       })
         .then(function (response) {
+          if (check !== that.checks) {
+            return;
+          }
           // opaqueredirect means request has been redirected, to auth provider probably
           if (
             (response.type === "opaqueredirect" && !response.ok) ||
@@ -96,10 +115,14 @@ export default {
           that.offline = !response.ok;
         })
         .catch(function () {
-          that.offline = true;
+          if (check === that.checks) {
+            that.offline = true;
+          }
         })
         .finally(function () {
-          that.$emit("network-status-update", that.offline);
+          if (check === that.checks) {
+            that.$emit("network-status-update", that.offline);
+          }
         });
     },
   },

@@ -1,0 +1,18 @@
+{
+  "offset": 0,
+  "limit": 1,
+  "count": 1,
+  "totalCount": 32,
+  "data": [
+    {
+      "type": "WIRELESS",
+      "id": "5b8e2f1a-4c3d-3e6f-9a8b-7c6d5e4f3a2b",
+      "name": "Living room TV",
+      "connectedAt": "2026-12-20T08:41:17Z",
+      "ipAddress": "192.168.1.42",
+      "access": {
+        "type": "DEFAULT"
+      }
+    }
+  ]
+}

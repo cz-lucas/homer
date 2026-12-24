@@ -6,9 +6,7 @@
     "theme": "light",
     "published": true,
     "showTags": true,
-    "domainNames": [
-      "status.homer.local"
-    ],
+    "domainNames": ["status.homer.local"],
     "customCSS": "",
     "footerText": null,
     "showPoweredBy": true,
@@ -34,7 +32,7 @@
           "id": 2,
           "name": "API Server",
           "url": "https://api.example.com",
-          "type": "http", 
+          "type": "http",
           "interval": 60
         }
       ]
@@ -56,6 +54,13 @@
           "name": "Redis Cache",
           "url": "redis://cache.example.com:6379",
           "type": "redis",
+          "interval": 60
+        },
+        {
+          "id": 5,
+          "name": "Backup Server",
+          "url": "https://backup.example.com",
+          "type": "http",
           "interval": 60
         }
       ]

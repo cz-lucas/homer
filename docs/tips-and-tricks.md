@@ -29,6 +29,15 @@ The Firefox extension loads Homer in an iframe on your new tab page, meaning you
   target: '_top'
 ```
 
+## Open Homer ready to search
+
+Add `?search` to Homer's address, in a bookmark for example, to open it with the search bar focused so you can start typing right away. `?search=term` also searches for `term`.
+
+```text
+https://homer.example/?search
+https://homer.example/?search=git
+```
+
 ## YAML Anchors
 
 #### `by @JamiePhonic`
@@ -40,7 +49,7 @@ Using Anchoring, you can define all your tags and their styles once like this: (
 
 ```yaml
 # Some pre-defined tag styles. reference these using <<: *{NAME} inside an item definition; For Example, <<: *Apps
-tags: 
+tags:
   Favourite: &Favourite
     - tag: "Favourite"
       tagstyle: "is-medium is-primary"
@@ -49,7 +58,7 @@ tags:
       tagstyle: "is-medium is-success"
   Apps: &Apps
     - tag: "App"
-      tagstyle: "is-medium is-info"      
+      tagstyle: "is-medium is-info"
 ```
 
 and then simply reference these pre-defined (anchored) tags in each item like so:
@@ -61,7 +70,7 @@ and then simply reference these pre-defined (anchored) tags in each item like so
   <<: *Apps # Reference to the predefined "App" Tag
   url: "https://vscode.example.com/"
   target: "_blank" # optional html tag target attribute
-````
+```
 
 Then when Homer reads your config, it will substitute your anchors automatically, the above example is equal to:
 
@@ -76,21 +85,23 @@ Then when Homer reads your config, it will substitute your anchors automatically
 ```
 
 The end result is that if you want to update the name or style of any particular tag, just update it once, in the tags section!
-Great if you have a lot of services or a lot of tags!  
+Great if you have a lot of services or a lot of tags!
 
-## YAML auto complete with a YAML schema 
+## YAML auto complete with a YAML schema
 
-A lot of editor support auto completion, see <https://www.schemastore.org/json/>   
-The homer schema is available here: <https://raw.githubusercontent.com/bastienwirtz/homer/main/.schema/config-schema.json>
+A lot of editor support auto completion, see <https://www.schemastore.org/json/>  
+The homer schema is available here: <https://raw.githubusercontent.com/homer-dashboard/homer/main/.schema/config-schema.json>
 
 For example with IntelliJ you can define:
 
 ```yaml
-# $schema: https://raw.githubusercontent.com/bastienwirtz/homer/main/.schema/config-schema.json
+# $schema: https://raw.githubusercontent.com/homer-dashboard/homer/main/.schema/config-schema.json
 ```
+
 With VSCode you can define it like this:
+
 ```yaml
-# yaml-language-server: $schema=https://raw.githubusercontent.com/bastienwirtz/homer/main/.schema/config-schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/homer-dashboard/homer/main/.schema/config-schema.json
 ```
 
 ## Remotely edit your config with Code Server
@@ -201,6 +212,31 @@ message:
   content: "Message could not be loaded"
 ```
 
+Fields nested deeper are reached with dots, and list items by their position. For example, <https://icanhazdadjoke.com/slack> answers with `{ "attachments": [{ "text": "…" }] }`:
+
+```yml
+message:
+  url: https://icanhazdadjoke.com/slack
+  mapping:
+    content: 'attachments.0.text'
+  title: "Dad joke"
+```
+
+Keep paths in quotes: unquoted, YAML reads a path like `1.0` as the number `1`.
+
+A mapping also reads [values like the JSON card](customservices.md#json): text with `{field}` placeholders, or a `value` with `where` and `format`. For example, Cloudflare's status, with the number of components that aren't operational:
+
+```yml
+message:
+  url: https://www.cloudflarestatus.com/api/v2/summary.json
+  mapping:
+    title: "Cloudflare: {status.description}"
+    content:
+      value: "{components} components not operational"
+      where: { status: ["degraded_performance", "partial_outage", "major_outage"] }
+  icon: "fa-solid fa-cloud"
+```
+
 #### `by @JamiePhonic`
 
 Homer allows you to set a "message" that will appear at the top of the page, however, you can also supply a `url:`.
@@ -212,6 +248,111 @@ So, using [Node-Red](https://nodered.org/docs/getting-started/) and a quick flow
 To get started, simply import [this flow](https://flows.nodered.org/flow/4b6406c9a684c26ace0430dd1826e95d) into your Node-Red instance and change the RSS feed in the "Get News RSS Feed" node to one of your choosing!
 
 So far, the flow has been tested with BBC News and Sky News, however it should be easy to modify the flow to work with other RSS feeds if they don't work out of the box!
+
+## Show any JSON API in a card
+
+The [JSON card](customservices.md#json) reads values from any API that answers with JSON. A few examples, all on APIs that need no key and accept requests from any page.
+
+### A GitHub repository
+
+Stars, watchers and forks, with open issues and pull requests as a badge:
+
+```yaml
+- name: "Homer on GitHub"
+  type: "JSON"
+  icon: "fa-brands fa-github"
+  url: "https://github.com/homer-dashboard/homer"
+  endpoint: "https://api.github.com/repos/homer-dashboard/homer"
+  updateIntervalMs: 600000 # GitHub allows 60 requests an hour without a token
+  mapping:
+    subtitle:
+      - icon: "fa-solid fa-star"
+        value: "stargazers_count"
+      - icon: "fa-solid fa-eye"
+        value: "subscribers_count"
+      - icon: "fa-solid fa-code-fork"
+        value: "forks_count"
+    badges:
+      - value: "open_issues_count"
+        label: "Open issues and pull requests"
+        cap: false
+```
+
+GitHub's `watchers_count` is the number of stars: `subscribers_count` holds the watchers.
+
+### A GitHub release
+
+The latest version, with the size of its download and how many times it was downloaded:
+
+```yaml
+- name: "Homer release"
+  type: "JSON"
+  icon: "fa-solid fa-tag"
+  url: "https://github.com/homer-dashboard/homer/releases/latest"
+  endpoint: "https://api.github.com/repos/homer-dashboard/homer/releases/latest"
+  updateIntervalMs: 600000 # GitHub allows 60 requests an hour without a token
+  mapping:
+    subtitle:
+      - icon: "fa-solid fa-tag"
+        value: "tag_name"
+      - icon: "fa-solid fa-file-zipper"
+        value: "assets.0.size"
+        format: "displaySize"
+      - icon: "fa-solid fa-download"
+        value: "assets.0.download_count"
+        format: ["displayCount", "download"]
+```
+
+### GitHub Actions
+
+The last run on `main`: green when it passed, busy while it runs, red otherwise.
+
+```yaml
+- name: "Homer CI"
+  type: "JSON"
+  icon: "fa-solid fa-gears"
+  url: "https://github.com/homer-dashboard/homer/actions"
+  endpoint: "https://api.github.com/repos/homer-dashboard/homer/actions/runs?branch=main&event=push&per_page=1"
+  updateIntervalMs: 600000
+  mapping:
+    subtitle: "{workflow_runs.0.display_title}"
+    status:
+      value: "workflow_runs.0.conclusion"
+      online: ["success"]
+      busy: [null] # GitHub sends no conclusion while the run is going
+      label: "{workflow_runs.0.conclusion}"
+```
+
+### A status page
+
+Many status pages, like GitHub's and Cloudflare's, run on Atlassian Statuspage and answer at `/api/v2/summary.json`:
+
+```yaml
+- name: "Cloudflare"
+  type: "JSON"
+  icon: "fa-brands fa-cloudflare"
+  url: "https://www.cloudflarestatus.com"
+  endpoint: "https://www.cloudflarestatus.com/api/v2/summary.json"
+  mapping:
+    subtitle: "{status.description}"
+    status:
+      value: "status.indicator"
+      online: ["none"]
+      warning: ["minor", "maintenance"]
+      offline: ["major", "critical"]
+    badges:
+      - value: "components"
+        where: { status: ["degraded_performance", "partial_outage", "major_outage"] }
+        label: "Components not operational"
+        tone: "warning"
+      - value: "incidents"
+        label: "Incidents"
+        tone: "danger"
+      - value: "components"
+        where: { status: "under_maintenance" }
+        label: "Under maintenance"
+        tone: "neutral"
+```
 
 ## Write HTML into the dashboard
 

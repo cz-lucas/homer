@@ -1,7 +1,9 @@
 import updateScheduler from "@/utils/updateScheduler.js";
+import fetchOptions from "@/utils/fetchOptions.js";
 
 export default {
   props: {
+    item: Object,
     proxy: Object,
   },
   inject: {
@@ -23,6 +25,10 @@ export default {
     if (this.endpoint && this.endpoint.endsWith("/")) {
       this.endpoint = this.endpoint.slice(0, -1);
     }
+
+    if (typeof this.fetchData === "function") {
+      this.fetchData();
+    }
   },
   beforeMount: function () {
     // Initialize auto-update if configured
@@ -33,29 +39,60 @@ export default {
     updateScheduler.unregister(this);
   },
   methods: {
+    isValueShown(key) {
+      return !(this.item.hide || []).includes(key);
+    },
+    reachabilityStatus() {
+      if (this.serverError === null || this.serverError === undefined) {
+        return null;
+      }
+      return this.serverError
+        ? { state: "offline", label: "offline" }
+        : { state: "online", label: "online" };
+    },
+    async load(...requests) {
+      let failed = false;
+      await Promise.all(
+        requests.map((request) =>
+          request.catch((e) => {
+            console.error(e);
+            failed = true;
+          }),
+        ),
+      );
+      this.serverError = failed;
+    },
+    requireConfig(...keys) {
+      const missing = keys.filter((key) => !this.item[key]);
+      if (!missing.length) {
+        return true;
+      }
+      console.error(
+        `Missing ${missing.join(", ")} in config.yml for the "${this.item.name || this.item.type}" entry.`,
+      );
+      this.serverError = true;
+      return false;
+    },
+    connectionBadge() {
+      return {
+        key: "serverError",
+        label: `Connection error to the ${this.item.type} API, check the url and credentials in config.yml`,
+        value: this.serverError ? "?" : null,
+        tone: "danger",
+      };
+    },
+    optional(request) {
+      return request.catch((e) => {
+        console.warn(e);
+        return null;
+      });
+    },
     fetch: function (path, init, json = true) {
-      let options = {};
-
-      if (this.proxy?.useCredentials) {
-        options.credentials = "include";
-      }
-
-      if (this.proxy?.headers && !!this.proxy.headers) {
-        options.headers = this.proxy.headers;
-      }
-
-      // Each item can override the credential settings
-      if (this.item.useCredentials !== undefined) {
-        options.credentials =
-          this.item.useCredentials === true ? "include" : "omit";
-      }
-
-      // Each item can have their own headers
-      if (this.item.headers !== undefined && !!this.item.headers) {
-        options.headers = this.item.headers;
-      }
-
-      options = Object.assign(options, init);
+      const options = fetchOptions({
+        proxy: this.proxy,
+        item: this.item,
+        init: { cache: "no-cache", ...init },
+      });
 
       if (path.startsWith("/")) {
         path = path.slice(1);
@@ -75,7 +112,7 @@ export default {
 
         if (!success) {
           throw new Error(
-            `Fail to fetch ressource: (${response.status} error)`,
+            `Failed to fetch resource: (${response.status} error)`,
             { cause: response },
           );
         }
@@ -84,8 +121,13 @@ export default {
       });
     },
     initAutoUpdate: function () {
-      // Check if component has defined an auto-update method and interval
-      if (typeof this.autoUpdateMethod !== "function") {
+      if (this.$options.autoUpdate === false) {
+        return;
+      }
+
+      // A card's created() runs after the mixin's, so it can still pick a method.
+      const method = this.autoUpdateMethod ?? this.fetchData;
+      if (typeof method !== "function") {
         return;
       }
 
@@ -93,7 +135,7 @@ export default {
       if (interval <= 0) {
         return;
       }
-      updateScheduler.register(this, interval, this.autoUpdateMethod);
+      updateScheduler.register(this, interval, method);
     },
     getUpdateInterval: function () {
       let intervalKey = "updateIntervalMs";

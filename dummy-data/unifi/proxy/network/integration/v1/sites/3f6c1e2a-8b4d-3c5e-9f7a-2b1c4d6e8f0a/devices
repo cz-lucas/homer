@@ -1,0 +1,93 @@
+{
+  "offset": 0,
+  "limit": 200,
+  "count": 5,
+  "totalCount": 5,
+  "data": [
+    {
+      "id": "1d4e7a2b-3c5f-3e8a-9b1c-000000000001",
+      "macAddress": "94:2a:6f:26:c6:01",
+      "ipAddress": "192.168.1.2",
+      "name": "Gateway",
+      "model": "UCG Ultra",
+      "state": "ONLINE",
+      "supported": true,
+      "firmwareVersion": "4.4.6",
+      "firmwareUpdatable": false,
+      "features": [
+        "switching"
+      ],
+      "interfaces": [
+        "ports"
+      ]
+    },
+    {
+      "id": "1d4e7a2b-3c5f-3e8a-9b1c-000000000002",
+      "macAddress": "94:2a:6f:26:c6:02",
+      "ipAddress": "192.168.1.3",
+      "name": "Office switch",
+      "model": "USW Lite 8 PoE",
+      "state": "ONLINE",
+      "supported": true,
+      "firmwareVersion": "7.2.123",
+      "firmwareUpdatable": true,
+      "features": [
+        "switching"
+      ],
+      "interfaces": [
+        "ports"
+      ]
+    },
+    {
+      "id": "1d4e7a2b-3c5f-3e8a-9b1c-000000000003",
+      "macAddress": "94:2a:6f:26:c6:03",
+      "ipAddress": "192.168.1.4",
+      "name": "Living room AP",
+      "model": "U7 Pro",
+      "state": "ONLINE",
+      "supported": true,
+      "firmwareVersion": "8.0.25",
+      "firmwareUpdatable": false,
+      "features": [
+        "accessPoint"
+      ],
+      "interfaces": [
+        "radios"
+      ]
+    },
+    {
+      "id": "1d4e7a2b-3c5f-3e8a-9b1c-000000000004",
+      "macAddress": "94:2a:6f:26:c6:04",
+      "ipAddress": "192.168.1.5",
+      "name": "Garden AP",
+      "model": "U6 Mesh",
+      "state": "OFFLINE",
+      "supported": true,
+      "firmwareVersion": "6.6.77",
+      "firmwareUpdatable": false,
+      "features": [
+        "accessPoint"
+      ],
+      "interfaces": [
+        "radios"
+      ]
+    },
+    {
+      "id": "1d4e7a2b-3c5f-3e8a-9b1c-000000000005",
+      "macAddress": "94:2a:6f:26:c6:05",
+      "ipAddress": "192.168.1.6",
+      "name": "Bedroom AP",
+      "model": "U6 Lite",
+      "state": "UPDATING",
+      "supported": true,
+      "firmwareVersion": "6.6.77",
+      "firmwareUpdatable": true,
+      "features": [
+        "accessPoint"
+      ],
+      "interfaces": [
+        "radios"
+      ]
+    }
+  ]
+}
