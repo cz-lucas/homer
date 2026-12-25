@@ -1,6 +1,5 @@
 import updateScheduler from "@/utils/updateScheduler.js";
 import fetchOptions from "@/utils/fetchOptions.js";
-import fetchCache from "@/utils/fetchCache.js";
 
 export default {
   props: {
@@ -105,12 +104,7 @@ export default {
         url = `${this.endpoint}/${path}`;
       }
 
-      const ttlMs =
-        this.$options.requestCacheTtlMs > 0
-          ? (this.item.requestCacheTtlMs ?? this.$options.requestCacheTtlMs)
-          : 0;
-
-      return fetchCache(url, options, ttlMs).then((response) => {
+      return fetch(url, options).then((response) => {
         let success = response.ok;
         if (Array.isArray(this.item.successCodes)) {
           success = this.item.successCodes.includes(response.status);
