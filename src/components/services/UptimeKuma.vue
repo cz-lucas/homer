@@ -5,6 +5,10 @@
 <script>
 import service from "@/mixins/service.js";
 import { displayPercent } from "@/utils/format.js";
+import {
+  deleteExpiredCacheEntries,
+  fetchCacheEntry,
+} from "@/stores/UptimeKuma.js";
 
 const PAGE_STATE = {
   good: "online",
@@ -143,30 +147,50 @@ export default {
     },
   },
   methods: {
+    heartbeatStatus: function (heartbeat) {
+      const beats = heartbeat.heartbeatList?.[this.item.monitorId];
+      return {
+        ...heartbeat,
+        status: beats?.[beats.length - 1]?.status ?? null,
+      };
+    },
     fetchData: function () {
       const now = Date.now();
+      deleteExpiredCacheEntries();
+      const heartbeatEndpoint = `${this.endpoint}/api/status-page/heartbeat/${this.slug}`;
       const requests = [
-        this.fetch(
-          `/api/status-page/heartbeat/${this.slug}?cachebust=${now}`,
+        fetchCacheEntry(
+          heartbeatEndpoint,
+          this.item.monitorId ?? null,
+          () =>
+            this.fetch(
+              `/api/status-page/heartbeat/${this.slug}?cachebust=${now}`,
+            ),
+          (heartbeat) => {
+            if (
+              this.item.monitorId &&
+              !Object.hasOwn(heartbeat.heartbeatList, this.item.monitorId)
+            ) {
+              throw new Error(
+                `No monitor with id "${this.item.monitorId}" on status page "${this.slug}"`,
+              );
+            }
+            return this.item.monitorId
+              ? this.heartbeatStatus(heartbeat)
+              : heartbeat;
+          },
         ).then((heartbeat) => {
           this.heartbeat = heartbeat;
-          if (
-            this.item.monitorId &&
-            !Object.hasOwn(heartbeat.heartbeatList, this.item.monitorId)
-          ) {
-            throw new Error(
-              `No monitor with id "${this.item.monitorId}" on status page "${this.slug}"`,
-            );
-          }
         }),
       ];
       if (!this.item.monitorId) {
+        const incidentEndpoint = `${this.endpoint}/api/status-page/${this.slug}`;
         requests.push(
-          this.fetch(`/api/status-page/${this.slug}?cachebust=${now}`).then(
-            (incident) => {
-              this.incident = incident;
-            },
-          ),
+          fetchCacheEntry(incidentEndpoint, null, () =>
+            this.fetch(`/api/status-page/${this.slug}?cachebust=${now}`),
+          ).then((incident) => {
+            this.incident = incident;
+          }),
         );
       }
 
