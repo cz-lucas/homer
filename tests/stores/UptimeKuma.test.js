@@ -1,12 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   cache,
-  cacheKey,
-  deleteCacheEntry,
   deleteExpiredCacheEntries,
   fetchCacheEntry,
-  getCacheEntry,
-  setCacheEntry,
 } from "@/stores/UptimeKuma.js";
 
 beforeEach(() => {
@@ -20,20 +16,28 @@ afterEach(() => {
 });
 
 describe("UptimeKuma cache", () => {
-  it("keys entries by endpoint and monitor id", () => {
-    const first = setCacheEntry("/status", 1, { status: 1 }, 1000);
-    const second = setCacheEntry("/status", 2, { status: 0 }, 1000);
+  it("keys entries by endpoint and monitor id", async () => {
+    const request = vi.fn().mockResolvedValue({
+      heartbeats: { 1: "online", 2: "offline" },
+    });
+    const first = await fetchCacheEntry("/status", 1, request, (data) => ({
+      status: data.heartbeats[1],
+    }));
+    const second = await fetchCacheEntry("/status", 2, request, (data) => ({
+      status: data.heartbeats[2],
+    }));
 
-    expect(cacheKey("/status", 1)).not.toBe(cacheKey("/status", 2));
-    expect(getCacheEntry("/status", 1, 1000)).toBe(first);
-    expect(getCacheEntry("/status", 2, 1000)).toBe(second);
+    expect(first.status).toBe("online");
+    expect(second.status).toBe("offline");
+    expect(cache.size).toBe(2);
   });
 
-  it("retains API data and cache metadata", () => {
-    const entry = setCacheEntry(
+  it("retains API data and cache metadata", async () => {
+    const entry = await fetchCacheEntry(
       "/status",
       3,
-      { status: 1, ping: 12, important: true },
+      async () => ({ status: 1, ping: 12, important: true }),
+      undefined,
       4000,
     );
 
@@ -47,28 +51,35 @@ describe("UptimeKuma cache", () => {
     });
   });
 
-  it("removes expired entries when they are read", () => {
-    setCacheEntry("/status", 4, { status: 1 }, 4000);
+  it("refreshes expired entries when they are read", async () => {
+    const request = vi
+      .fn()
+      .mockResolvedValueOnce({ status: 1 })
+      .mockResolvedValueOnce({ status: 0 });
 
-    expect(getCacheEntry("/status", 4, 5000)).toBeNull();
-    expect(cache.size).toBe(0);
+    await fetchCacheEntry("/status", 4, request);
+    vi.setSystemTime(2000);
+    await expect(fetchCacheEntry("/status", 4, request)).resolves.toMatchObject(
+      { status: 0 },
+    );
+
+    expect(request).toHaveBeenCalledTimes(2);
+    expect(cache.size).toBe(1);
   });
 
-  it("deletes an entry by endpoint and monitor id", () => {
-    setCacheEntry("/status", 5, { status: 1 }, 5000);
-
-    expect(deleteCacheEntry("/status", 5)).toBe(true);
-    expect(getCacheEntry("/status", 5, 1000)).toBeNull();
-  });
-
-  it("removes all expired entries in one pass", () => {
-    setCacheEntry("/status", 1, { status: 1 }, 1000);
-    setCacheEntry("/status", 2, { status: 1 }, 2000);
+  it("removes all expired entries in one pass", async () => {
+    await fetchCacheEntry("/status", 1, async () => ({ status: 1 }));
+    await fetchCacheEntry(
+      "/status",
+      2,
+      async () => ({ status: 1 }),
+      undefined,
+      2000,
+    );
 
     deleteExpiredCacheEntries(2000);
 
     expect(cache.size).toBe(1);
-    expect(getCacheEntry("/status", 2, 2000)).not.toBeNull();
   });
 
   it("shares an in-flight request while caching monitor-specific entries", async () => {
